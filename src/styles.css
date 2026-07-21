@@ -1,0 +1,61 @@
+.nb-ui-theme {
+    color-scheme: var(--color-scheme, light dark);
+}
+
+.nb-ui-focus-ring:focus-visible {
+    outline: 2px solid var(--accent-main);
+    outline-offset: 2px;
+}
+
+/*
+ * 表单控件状态基座（单一来源）。
+ * 所有字段类控件（FormInput/FormNumberInput/FormSelect/FormTextarea/Combobox/TagInput）
+ * 的边框与聚焦辉光都从这里出，invalid 由组件根据 FormField context 追加 .nb-ui-control-invalid。
+ * 同一条规则用 :focus 覆盖原生控件、:focus-within 覆盖包装容器（Combobox/TagInput）。
+ */
+.nb-ui-control {
+    border-color: var(--border-color);
+}
+
+.nb-ui-control:focus,
+.nb-ui-control:focus-within {
+    border-color: var(--accent-main);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+/* 双类选择器抬高特异性，保证 invalid 边框压过组件上的 hover:border-* 原子类 */
+.nb-ui-control.nb-ui-control-invalid,
+.nb-ui-control.nb-ui-control-invalid:hover,
+.nb-ui-control.nb-ui-control-invalid:focus,
+.nb-ui-control.nb-ui-control-invalid:focus-within {
+    border-color: var(--status-danger);
+}
+
+.nb-ui-control.nb-ui-control-invalid:focus,
+.nb-ui-control.nb-ui-control-invalid:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-danger) 18%, transparent);
+}
+
+/*
+ * 浮层面板外观基座（与 theme/z-index.ts 的 NB_Z_INDEX 对称的登记处）。
+ * Dropdown / Combobox / ContextMenu / Tooltip / Dialog 的浮层面板统一从这里取
+ * 边框、底色与阴影；新增浮层组件请消费此类，不要再复制 border+bg+shadow 组合。
+ * 例外：DialogWindow 的毛玻璃窗体、Panel 的页面表面投影刻意不同，各自维护。
+ */
+.nb-ui-popover-surface {
+    border: 1px solid var(--border-color);
+    background: var(--bg-panel);
+    box-shadow: var(--shadow-panel, 0 18px 60px rgba(0, 0, 0, 0.28));
+}
+
+/*
+ * 危险菜单项（Dropdown / ContextMenu 共用）：常驻红字，悬停/子菜单展开态用 danger 12% 底色。
+ */
+.nb-ui-menu-item-danger {
+    color: var(--status-danger);
+}
+
+.nb-ui-menu-item-danger:hover:not(:disabled),
+.nb-ui-menu-item-danger.is-active {
+    background: color-mix(in srgb, var(--status-danger) 12%, transparent);
+}

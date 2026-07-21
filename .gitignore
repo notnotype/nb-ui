@@ -1,0 +1,22 @@
+node_modules
+.nuxt
+.output
+.data
+dist
+coverage
+*.log
+
+# Playground generated
+playground/node_modules/.cache
+playground/.output
+playground/.nuxt
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
