@@ -20,4 +20,3 @@ export type FileTreeVisibleNode = {
     depth: number;
     parentId: string | null;
 };
-
