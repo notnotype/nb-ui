@@ -62,6 +62,7 @@ import {useNotification} from "@notnotype/nb-ui/composables";
 - `Tabs`：line-style tab bar (tab semantics, arrow-key / Home / End navigation); content panels are rendered by the consumer.
 - `Pagination`：page numbers with ellipsis folding (`paginationRange` is exported for custom renders), prev/next buttons.
 - `Table`：presentational data table with typed column config, `cell-<key>` slots, loading and empty states. Sorting/selection stay in the consumer.
+- `FileTree`：controlled file/directory tree with selection, expansion, keyboard navigation, optional drag-and-drop move intents, context-menu events, and node slots. Data mutation stays in the consumer.
 - `Spinner` / `Skeleton` / `EmptyState`：async-state primitives for panels, tables, and lists.
 - `Tooltip`：hover (delayed) / focus (immediate) tooltip with `top / bottom / left / right` placement; no collision flipping.
 - `Dialog` / `Notification` / `NotificationViewport`：feedback primitives. Dialog traps focus (Tab cycles inside, focus restored on close) and locks body scroll while open. Toast notifications pause auto-dismiss while hovered.

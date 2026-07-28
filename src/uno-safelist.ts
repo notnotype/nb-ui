@@ -21,4 +21,7 @@ export const NB_UI_ICON_SAFELIST = [
     "i-lucide-chevron-right",
     "i-lucide-inbox",
     "i-lucide-grip-vertical",
+    "i-lucide-folder",
+    "i-lucide-folder-open",
+    "i-lucide-file",
 ] as const;
