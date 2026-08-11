@@ -15,3 +15,6 @@ export * from "./theme-manifest";
 export * from "./theme-loader";
 export * from "./contracts";
 export * from "./semver-range";
+export * from "./theme-store";
+export * from "./component-registry";
+export * from "./svg-defs";
