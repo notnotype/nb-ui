@@ -13,6 +13,8 @@ export type NbThemeManifest = {
     id: string;
     name: string;
     tagline?: string;
+    /** 一段话讲清这套主题长什么样。市场列表页只能读 manifest，没有它就只剩一个名字 */
+    description?: string;
     version: string;
     author?: string;
     /**
@@ -60,6 +62,14 @@ export type NbThemeModule = {
     colorways?: Record<string, NbColorwayVars>;
     /** 自带配色的元信息（展示名 + 明暗归属），与 colorways 同 key */
     colorwayMeta?: Record<string, ColorwayMeta>;
+    /**
+     * SVG 资源：滤镜、渐变、遮罩这类**只能在文档里定义、只能被 CSS 引用**的东西。
+     * 例：Liquid Glass 的边缘折射要靠 `feDisplacementMap`，CSS 只能写 `url("#nb-lens")`。
+     *
+     * 仍然是**纯数据**（一段 SVG 标记），不是代码——装载器按标签白名单校验后注入，
+     * 越界的标签或 on* 属性一律拒绝装载。第一档主题因此也能带资源，不必升到插件档。
+     */
+    svgDefs?: string;
     /** 组件覆盖实现，key 必须出现在 manifest.overrides 且在契约登记表里 */
     components?: Record<string, Component>;
 };

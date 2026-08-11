@@ -960,12 +960,41 @@
   --motion-base: 180ms;
   --motion-enter: 220ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --font-display: var(--font-ui);
+  --tracking-ui: 0;
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+  --control-h-lg: 38px;
+  --control-px: 10px;
+  --panel-p: 16px;
+  --stack-gap: 16px;
+  --radius-control-lg: var(--radius-control);
+  --border-w: 1px;
+  --surface-raise: none;
+  --inset-shadow: none;
+  --elevation-raised: none;
+  --focus-ring: 0 0 0 3px var(--accent-main);
+  @supports (color: color-mix(in lab, red, red)) {
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent-main) 20%, transparent);
+  }
+  --focus-outline: var(--accent-main);
+  --control-surface: var(--bg-input);
+  --control-outline: var(--border-color);
+  --button-surface: var(--bg-input);
+  --button-outline: var(--border-color);
+  --panel-surface: var(--bg-panel);
+  --panel-outline: var(--border-color);
+  --sidebar-surface: var(--bg-sidebar);
+  --toolbar-surface: var(--bg-panel);
+  --overlay-surface: var(--bg-panel);
+  --strip-surface: var(--bg-subtle);
+  --divider: var(--border-color);
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --motion-fast: 0ms;
-    --motion-base: 0ms;
-    --motion-enter: 0ms;
+    --motion-fast: 0ms !important;
+    --motion-base: 0ms !important;
+    --motion-enter: 0ms !important;
   }
 }
 .nb-ui-colorway {

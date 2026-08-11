@@ -12,9 +12,12 @@
 
 @import "tailwindcss";
 
-/* 主题层与对照页元素层。必须排在 tailwindcss 之后：两者都是无层 CSS，
-   而 Tailwind 的 utilities 在 @layer 里，无层的永远赢，正是想要的裁决顺序。 */
-@import "./themes.css";
+/* 对照页元素层。必须排在 tailwindcss 之后：它是无层 CSS，
+   而 Tailwind 的 utilities 在 @layer 里，无层的永远赢，正是想要的裁决顺序。
+
+   主题层不在这里——五套主题各自是一个包（themes/<id>/vars.css），由包的 index.ts import，
+   随 ../../installed-themes.ts 的装载一起进构建。它们靠特异性（0,2,0 压 0,1,0）赢过
+   dist/nb-ui.css 里的基线，与谁先谁后无关。 */
 @import "./showcase.css";
 
 /* 与 src/tailwind.css 同款图标配置：类名对齐现有 i-lucide-* 写法 */

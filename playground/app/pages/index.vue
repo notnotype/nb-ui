@@ -87,11 +87,15 @@ const badges = [
             <!-- ── 当前主题说明 ──────────────────────────────────────────────── -->
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-baseline gap-3">
-                    <h1 class="sc-display">{{ theme.themeMeta[theme.current.value].label }}</h1>
-                    <span class="sc-secondary">{{ theme.themeMeta[theme.current.value].tagline }}</span>
-                    <span class="sc-muted">· 配色 {{ colorway.colorwayMeta[colorway.current.value].label }}</span>
+                    <h1 class="sc-display">{{ theme.active.value?.manifest.name ?? "未装主题" }}</h1>
+                    <span class="sc-secondary">{{ theme.active.value?.manifest.tagline }}</span>
+                    <span class="sc-muted">
+                        · 配色 {{ colorway.colorwayMeta[colorway.current.value]?.label ?? colorway.current.value }}
+                    </span>
                 </div>
-                <p class="sc-secondary max-w-3xl">{{ theme.themeMeta[theme.current.value].note }}</p>
+                <p class="sc-secondary max-w-3xl">
+                    {{ theme.active.value?.manifest.description ?? "一个主题都没装是受支持的状态：界面能用，只是没有设计感。" }}
+                </p>
 
                 <div class="flex flex-wrap items-center gap-2">
                     <span v-for="item in readout" :key="item.label" class="sc-kbd">

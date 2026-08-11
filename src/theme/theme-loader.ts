@@ -2,11 +2,13 @@ import type {Component} from "vue";
 import type {NbColorwayVars} from "../colorway/colorway-contract";
 import {nbColorwayVarKeys} from "../colorway/colorway-contract";
 import type {ColorwayMeta} from "../colorway/colorway-store";
+import {nbColorwayIds, nbColorwayMeta} from "../colorway/presets";
 import {NB_UI_VERSION} from "../version";
 import {NB_COMPONENT_CONTRACTS, isComponentKey, nbComponentKeys} from "./contracts";
 import {satisfiesRange} from "./semver-range";
+import {checkSvgDefs, mountSvgDefs, unmountSvgDefs} from "./svg-defs";
 import type {NbThemeManifest, NbThemeModule} from "./theme-manifest";
-import {nbDesignTokens} from "./tokens";
+import {nbReservedTokens} from "./tokens";
 
 /**
  * 主题装载器。
@@ -32,6 +34,10 @@ export type NbThemeInstallReason =
     | "contract-mismatch"
     /** manifest 与运行期入口对不上：声明了覆盖却没给实现，或给了实现却没声明 */
     | "override-mismatch"
+    /** 自带配色对不上：manifest 的 providesColorways 与入口给的表不符，或 defaultColorway 指向不存在的配色 */
+    | "colorway-mismatch"
+    /** svgDefs 含白名单以外的标签、事件属性或外部引用 */
+    | "unsafe-svg-defs"
     /** 已经装过同 id 的主题 */
     | "duplicate-id";
 
@@ -52,6 +58,7 @@ export type InstalledTheme = {
     components: Record<string, Component>;
     colorways: Record<string, NbColorwayVars>;
     colorwayMeta: Record<string, ColorwayMeta>;
+    svgDefs?: string;
 };
 
 const installed = new Map<string, InstalledTheme>();
@@ -61,7 +68,7 @@ const FALLBACK_STYLE_ID = "nb-theme-var-fallbacks";
 
 /** 已被占用的变量名：配色契约 + 设计 token。主题不能重复声明它们。 */
 function reservedVarNames(): Set<string> {
-    return new Set<string>([...(nbColorwayVarKeys as readonly string[]), ...(nbDesignTokens as readonly string[])]);
+    return new Set<string>([...(nbColorwayVarKeys as readonly string[]), ...(nbReservedTokens as readonly string[])]);
 }
 
 function validate(module: NbThemeModule): void {
@@ -148,6 +155,89 @@ function validate(module: NbThemeModule): void {
             );
         }
     }
+
+    // ⑤ 自带配色：manifest 与入口必须一一对上，默认配色必须指向真实存在的一套
+    validateColorways(module);
+
+    // ⑥ SVG 资源只能是静态图形定义
+    if (module.svgDefs !== undefined) {
+        const rejection = checkSvgDefs(module.svgDefs);
+        if (rejection !== null) {
+            throw new NbThemeInstallError(id, "unsafe-svg-defs", rejection.message);
+        }
+    }
+}
+
+/**
+ * 自带配色的一致性校验。
+ *
+ * 与 override-mismatch 同源：manifest 是市场唯一能读到的东西，它说有两套配色而实际装出来
+ * 只有一套，用户在市场页看到的就是假的。默认配色写错则表现为「装上后颜色不对」——
+ * 静默降级的话没有任何线索指回主题。
+ */
+function validateColorways(module: NbThemeModule): void {
+    const {manifest} = module;
+    const id = manifest.id;
+    const declared = manifest.providesColorways ?? [];
+    const provided = Object.keys(module.colorways ?? {});
+
+    for (const colorwayId of declared) {
+        if (!provided.includes(colorwayId)) {
+            throw new NbThemeInstallError(
+                id,
+                "colorway-mismatch",
+                `manifest 声明自带配色 "${colorwayId}"，但入口没有给出它的取值表`,
+            );
+        }
+    }
+    for (const colorwayId of provided) {
+        if (!declared.includes(colorwayId)) {
+            throw new NbThemeInstallError(
+                id,
+                "colorway-mismatch",
+                `入口给了配色 "${colorwayId}" 的取值，但 manifest 的 providesColorways 没有列出它`,
+            );
+        }
+        if (!Object.hasOwn(module.colorwayMeta ?? {}, colorwayId)) {
+            throw new NbThemeInstallError(
+                id,
+                "colorway-mismatch",
+                `配色 "${colorwayId}" 缺 colorwayMeta。展示名和明暗归属都在 meta 里，缺了它主题就无法按明暗分档`,
+            );
+        }
+        // 覆盖内置 id 会让「切到 dark」在装不装这个主题时得到两种颜色，且用户无从知道原因
+        if ((nbColorwayIds as readonly string[]).includes(colorwayId)) {
+            throw new NbThemeInstallError(
+                id,
+                "colorway-mismatch",
+                `配色 "${colorwayId}" 与内置配色重名。请换一个带主题前缀的 id，例如 "${manifest.id}-${colorwayId}"`,
+            );
+        }
+    }
+
+    const fallback = manifest.defaultColorway;
+    if (fallback === undefined) {
+        return;
+    }
+    for (const [slot, colorwayId] of Object.entries(fallback) as ["light" | "dark", string][]) {
+        const own = module.colorwayMeta?.[colorwayId];
+        const builtin = (nbColorwayMeta as Record<string, ColorwayMeta>)[colorwayId];
+        const meta = own ?? builtin;
+        if (meta === undefined) {
+            throw new NbThemeInstallError(
+                id,
+                "colorway-mismatch",
+                `defaultColorway.${slot} 指向 "${colorwayId}"，它既不在本主题自带的配色里，也不是内置配色`,
+            );
+        }
+        if (meta.appearance !== slot) {
+            throw new NbThemeInstallError(
+                id,
+                "colorway-mismatch",
+                `defaultColorway.${slot} 指向 "${colorwayId}"，但它的 appearance 是 ${meta.appearance}`,
+            );
+        }
+    }
 }
 
 /**
@@ -155,6 +245,11 @@ function validate(module: NbThemeModule): void {
  *
  * 选择器用 `:root`（0,1,0），主题自己的取值用 `:root[data-nb-theme="x"]`（0,2,0），
  * 靠特异性分胜负，与两者的引入顺序无关。
+ *
+ * 两套主题声明同一个变量名是**允许**的（macos 与 aurora 都要 --window-backdrop），
+ * 此时后装的 fallback 覆盖先装的。不拒绝，是因为这不是错误而是信号：按
+ * NbThemeVarDeclaration 的判据，两套以上主题都要用的变量说明配色契约漏了一个角色，
+ * 该去补契约。拒绝只会逼作者改名，把信号藏起来。
  */
 function syncFallbackStyles(): void {
     if (typeof document === "undefined") {
@@ -194,9 +289,13 @@ export function installTheme(module: NbThemeModule): InstalledTheme {
         components: {...(module.components ?? {})},
         colorways: {...(module.colorways ?? {})},
         colorwayMeta: {...(module.colorwayMeta ?? {})},
+        svgDefs: module.svgDefs,
     };
     installed.set(module.manifest.id, entry);
     syncFallbackStyles();
+    if (module.svgDefs !== undefined) {
+        mountSvgDefs(module.manifest.id, module.svgDefs);
+    }
     return entry;
 }
 
@@ -204,6 +303,7 @@ export function uninstallTheme(id: string): boolean {
     const removed = installed.delete(id);
     if (removed) {
         syncFallbackStyles();
+        unmountSvgDefs(id);
     }
     return removed;
 }
@@ -221,8 +321,31 @@ export function isThemeInstalled(id: string): boolean {
     return installed.has(id);
 }
 
+/**
+ * 汇总所有已装主题自带的配色，供配色 store 与内置 5 套合并。
+ *
+ * 主题带配色是常见需求（macOS 那套玻璃在通用暗色下发灰），但配色 store 的表在创建时就定死了，
+ * 所以合并这一步必须由消费方做。给个 helper 免得每个消费方各写一遍 reduce。
+ * 同 id 时后装的主题覆盖先装的——与 `{...a, ...b}` 的直觉一致。
+ */
+export function collectThemeColorways(): {
+    colorways: Record<string, NbColorwayVars>;
+    colorwayMeta: Record<string, ColorwayMeta>;
+} {
+    const colorways: Record<string, NbColorwayVars> = {};
+    const colorwayMeta: Record<string, ColorwayMeta> = {};
+    for (const theme of installed.values()) {
+        Object.assign(colorways, theme.colorways);
+        Object.assign(colorwayMeta, theme.colorwayMeta);
+    }
+    return {colorways, colorwayMeta};
+}
+
 /** 清空登记表。给测试用，产品代码不该调用。 */
 export function resetInstalledThemes(): void {
+    for (const id of installed.keys()) {
+        unmountSvgDefs(id);
+    }
     installed.clear();
     syncFallbackStyles();
 }

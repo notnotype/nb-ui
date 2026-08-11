@@ -165,4 +165,63 @@ describe("nb-ui theme loader rejections", () => {
 
         expect(() => installTheme(themeModule())).toThrow(/同名主题已经装过/);
     });
+
+    // 与 override-mismatch 同源：manifest 说有两套配色而实际只有一套，市场页展示的就是假的
+    it("rejects a manifest and entry that disagree about colorways", () => {
+        expect(() => installTheme(themeModule({providesColorways: ["probe-dark"]}))).toThrow(
+            /没有给出它的取值表/,
+        );
+
+        expect(() =>
+            installTheme(
+                themeModule(
+                    {},
+                    {
+                        colorways: {"probe-dark": {"--bg-main": "#000"}},
+                        colorwayMeta: {"probe-dark": {label: "Probe Dark", appearance: "dark"}},
+                    },
+                ),
+            ),
+        ).toThrow(/providesColorways 没有列出它/);
+    });
+
+    it("rejects a bundled colorway without meta", () => {
+        // 明暗归属在 meta 里，缺了它主题就没法按 data-nb-appearance 分档
+        expect(() =>
+            installTheme(
+                themeModule({providesColorways: ["probe-dark"]}, {colorways: {"probe-dark": {"--bg-main": "#000"}}}),
+            ),
+        ).toThrow(/缺 colorwayMeta/);
+    });
+
+    it("rejects a bundled colorway that shadows a built-in id", () => {
+        // 否则「切到 dark」在装不装这套主题时是两种颜色，用户无从知道为什么
+        expect(() =>
+            installTheme(
+                themeModule(
+                    {providesColorways: ["dark"]},
+                    {
+                        colorways: {dark: {"--bg-main": "#000"}},
+                        colorwayMeta: {dark: {label: "Probe Dark", appearance: "dark"}},
+                    },
+                ),
+            ),
+        ).toThrow(/与内置配色重名/);
+    });
+
+    it("rejects a defaultColorway that points at nothing, or at the wrong appearance", () => {
+        expect(() => installTheme(themeModule({defaultColorway: {light: "sepia", dark: "nope"}}))).toThrow(
+            /既不在本主题自带的配色里，也不是内置配色/,
+        );
+
+        // 亮色槽指向一套暗色配色：装得上但一进来就是黑的，且看不出是主题写错了
+        expect(() => installTheme(themeModule({defaultColorway: {light: "dark", dark: "dark"}}))).toThrow(
+            /appearance 是 dark/,
+        );
+    });
+
+    it("accepts a defaultColorway pointing at built-in colorways", () => {
+        // 自带配色是可选的：主题完全可以只推荐内置配色
+        expect(() => installTheme(themeModule({defaultColorway: {light: "sepia", dark: "midnight"}}))).not.toThrow();
+    });
 });

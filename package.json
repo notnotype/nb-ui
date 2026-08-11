@@ -12,6 +12,7 @@
         "./composables": "./src/composables/index.ts",
         "./colorway": "./src/colorway/index.ts",
         "./theme": "./src/theme/index.ts",
+        "./themes/*": "./themes/*/index.ts",
         "./utils": "./src/utils/index.ts",
         "./styles.css": "./dist/nb-ui.css"
     },

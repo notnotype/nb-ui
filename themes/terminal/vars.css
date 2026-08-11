@@ -1,0 +1,54 @@
+/*
+ * terminal —— 高密度 IDE：近乎直角、纯边框分层、无阴影几乎无动效。
+ *
+ * 密度这一维走到另一个极端：控件高 26px（editorial 是 32px），UI 12px，动效基本为零。
+ */
+
+:root[data-nb-theme="terminal"] {
+    --font-ui: "Segoe UI", system-ui, -apple-system, "PingFang SC", sans-serif;
+    --font-display: var(--font-ui);
+    --font-mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Consolas, monospace;
+
+    --text-2xs: 10px;
+    --text-xs: 11px;
+    --text-sm: 12px;
+    --text-md: 13px;
+    --text-lg: 15px;
+    --text-xl: 18px;
+    --leading-tight: 1.25;
+    --leading-ui: 1.35;
+    --tracking-ui: 0;
+
+    --control-h-sm: 22px;
+    --control-h-md: 26px;
+    --control-h-lg: 30px;
+    --control-px: 8px;
+    --panel-p: 10px;
+    --stack-gap: 10px;
+
+    --radius-control: 3px;
+    --radius-panel: 4px;
+    --radius-pill: 3px;
+    --border-w: 1px;
+
+    --surface-raise: none;
+    --inset-shadow: none;
+    --elevation-raised: none;
+    --elevation-popover: 0 2px 8px color-mix(in srgb, var(--shadow-color) 34%, transparent);
+    --elevation-dialog: 0 6px 20px color-mix(in srgb, var(--shadow-color) 40%, transparent);
+
+    --control-surface: var(--bg-input);
+    --control-outline: var(--border-color);
+    --button-surface: var(--bg-input);
+    --button-outline: var(--border-strong);
+    --panel-surface: var(--bg-panel);
+    --panel-outline: var(--border-strong);
+    --divider: var(--border-color);
+
+    --focus-ring: 0 0 0 1px var(--accent-main);
+
+    --motion-fast: 0ms;
+    --motion-base: 80ms;
+    --motion-enter: 100ms;
+    --ease-standard: linear;
+}

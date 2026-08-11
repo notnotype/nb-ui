@@ -57,3 +57,56 @@ export const nbDesignTokens = [
 ] as const;
 
 export type NbDesignToken = typeof nbDesignTokens[number];
+
+/*
+ * ── 主题层 ──────────────────────────────────────────────────────────────────
+ * 上面五组是草案 §4 的设计 token。下面三组是**主题层基线**：主题负责填的变量，
+ * 默认取值同样在 src/tokens.css 的 :root 里，主题在 :root[data-nb-theme="<id>"] 覆盖。
+ *
+ * 分成两批登记而不是合成一张表，是因为它们回答的问题不同：
+ * nbDesignTokens 回答「这个刻度叫什么」，nbThemeTokens 回答「主题能改什么」。
+ * 加载器用后者判断一个主题的 declares 是不是在重复声明已有变量。
+ */
+
+/** 展示字体、字距、控件与容器的尺寸刻度：主题最直观的「密度」维度 */
+export const nbThemeMetricTokens = [
+    "--font-display",
+    "--tracking-ui",
+    "--control-h-sm",
+    "--control-h-md",
+    "--control-h-lg",
+    "--control-px",
+    "--panel-p",
+    "--stack-gap",
+    "--radius-control-lg",
+    "--border-w",
+] as const;
+
+/** 装饰：渐变面、内阴影、抬起阴影、焦点环。全关就是「低 chrome」那一档 */
+export const nbThemeDecorTokens = ["--surface-raise", "--inset-shadow", "--elevation-raised", "--focus-ring", "--focus-outline"] as const;
+
+/**
+ * 角色映射：控件的面用哪个配色变量、描边用不用色、分隔靠线还是靠底色。
+ * 这是主题决策不是颜色决策——没有这一层，「低 chrome」这类主题只能靠改组件来表达。
+ */
+export const nbThemeRoleTokens = [
+    "--control-surface",
+    "--control-outline",
+    "--button-surface",
+    "--button-outline",
+    "--panel-surface",
+    "--panel-outline",
+    "--sidebar-surface",
+    "--toolbar-surface",
+    "--overlay-surface",
+    "--strip-surface",
+    "--divider",
+] as const;
+
+/** 主题层基线的合集 */
+export const nbThemeTokens = [...nbThemeMetricTokens, ...nbThemeDecorTokens, ...nbThemeRoleTokens] as const;
+
+export type NbThemeToken = typeof nbThemeTokens[number];
+
+/** 库已经占用的全部变量名（设计 token + 主题层基线）。主题的 declares 不能与它们重名。 */
+export const nbReservedTokens = [...nbDesignTokens, ...nbThemeTokens] as const;

@@ -1,8 +1,12 @@
 /*
- * 设计 token 层（编辑室草案 §4）。
+ * 设计 token 层（编辑室草案 §4）+ 主题层基线。
  *
- * 事实源。排版 / 间距 / 圆角 / 层级 / 动效五组，**不随主题变化**，所以不进
+ * 事实源。排版 / 间距 / 圆角 / 层级 / 动效五组，**不随配色变化**，所以不进
  * colorway/colorway-contract.ts 的配色契约，而是在这里一次性声明。名单与用途见 theme/tokens.ts。
+ *
+ * 文件后半段是**主题层基线**：主题负责填的那批变量的默认取值。分成两段而不是两个文件，
+ * 是因为它们的裁决规则完全一样（都在 :root，都被 [data-nb-theme] 覆盖），拆开只会让
+ * 「一个变量到底该去哪找」多一次跳转。
  *
  * 落地口径按 Task 146 的 D11：先在 nb-ui 实现并在组件上验证，NeuroBook 主仓保持零改动，
  * 阶段 4 再合流回主仓 app/utils/theme/README.md 的变量总表。
@@ -11,11 +15,11 @@
  * 不直接写字面值。阶段 1 只定义，阶段 3 才在组件上全面替换裸值。
  *
  * **选择器只用 :root，不要加 .nb-ui-colorway**（2026-08-10 实测踩过）。
- * applyColorway 会给每个主题宿主加 .nb-ui-colorway，而 html 和 body 都是宿主。原写法
+ * applyColorway 会给每个配色宿主加 .nb-ui-colorway，而 html 和 body 都是宿主。原写法
  * `:where(.nb-ui-colorway), :root` 会在 body 上把同一批 token **重新声明一遍**，于是任何
  * 在 html 上做的覆盖（主题层就是这么做的）都会被 body 的重声明遮住——自定义 UI 主题
  * 直接失效，且现象是「变量改了但元素没变」，很难查。
- * token 不随主题变化，靠继承从 :root 下发就够，没有理由按宿主重复声明。
+ * token 不随配色变化，靠继承从 :root 下发就够，没有理由按宿主重复声明。
  */
 
 :root {
@@ -67,13 +71,72 @@
     --motion-base: 180ms;
     --motion-enter: 220ms;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+    /* ==== 主题层基线 ========================================================
+     * 以下是**主题**（见 src/theme/）负责填的那批变量的默认取值。
+     * 默认口径 = 当前 nb-ui 的做法，所以「一个主题都没装」时界面照样成立——
+     * 能用，只是没有设计感。这是受支持的状态，不是降级。
+     *
+     * 主题在 :root[data-nb-theme="<id>"]（0,2,0）里给自己的取值，稳压这里的 :root（0,1,0），
+     * 与两者的引入顺序无关。 */
+
+    /* 展示字体与字距。多数主题与 --font-ui 同源，编辑室这类主题才换成衬线。 */
+    --font-display: var(--font-ui);
+    --tracking-ui: 0;
+
+    /* 控件与容器的尺寸刻度。密度是主题最明显的一个维度。 */
+    --control-h-sm: 28px;
+    --control-h-md: 32px;
+    --control-h-lg: 38px;
+    --control-px: 10px;
+    --panel-p: 16px;
+    --stack-gap: 16px;
+
+    /* 大控件的圆角单列一档：Apple 的规则是 macOS 上 Mini/Small/Medium 仍用圆角矩形，
+       Large / X-Large 才走 capsule。全部 pill 化在桌面密集界面上会显得松散。 */
+    --radius-control-lg: var(--radius-control);
+
+    --border-w: 1px;
+    --surface-raise: none;
+    --inset-shadow: none;
+    --elevation-raised: none;
+
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent-main) 20%, transparent);
+    --focus-outline: var(--accent-main);
+
+    /* 角色映射——本轮最容易被忽略的一层。
+       控件的面用哪个配色变量、描边用不用色、分隔靠线还是靠底色，这是**主题决策不是颜色决策**；
+       没有这一层，「低 chrome」这类主题只能靠改组件来表达。
+       按钮与输入分成两组，因为「按钮透明、输入有底」是真实存在的组合。 */
+    --control-surface: var(--bg-input);
+    --control-outline: var(--border-color);
+    --button-surface: var(--bg-input);
+    --button-outline: var(--border-color);
+    --panel-surface: var(--bg-panel);
+    --panel-outline: var(--border-color);
+    --sidebar-surface: var(--bg-sidebar);
+    --toolbar-surface: var(--bg-panel);
+    --overlay-surface: var(--bg-panel);
+    /* 操作条 / 表头这类「窄条 chrome」的底。玻璃主题下必须跟着透，否则一条实心带子
+       横在玻璃对话框中间，整块玻璃就破了。 */
+    --strip-surface: var(--bg-subtle);
+    --divider: var(--border-color);
 }
 
-/* 无障碍：用户要求减少动效时全部降为 0 */
+/*
+ * 无障碍：用户要求减少动效时全部降为 0。
+ *
+ * 这里的 `!important` 不是偷懒，是这一段**必须赢**。此处是 `:root`（0,1,0），而任何主题都写在
+ * `:root[data-nb-theme="x"]`（0,2,0）里，特异性天然更高；主题包又来自第三方、选择器可以再往上加，
+ * 靠特异性或引入顺序都没有稳赢的写法。系统级无障碍偏好压过任意主题，是唯一正确的裁决方向。
+ *
+ * 边界：只覆盖这三个时长。缓动曲线、以及主题自己新增的动效变量（例 macOS 的 --glass-lift）
+ * 由主题在自己的 vars.css 里处理——库不知道它们叫什么。
+ */
 @media (prefers-reduced-motion: reduce) {
     :root {
-        --motion-fast: 0ms;
-        --motion-base: 0ms;
-        --motion-enter: 0ms;
+        --motion-fast: 0ms !important;
+        --motion-base: 0ms !important;
+        --motion-enter: 0ms !important;
     }
 }
