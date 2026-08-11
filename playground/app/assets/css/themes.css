@@ -1,23 +1,28 @@
 /*
- * 风格层（skin）——设计语言探索用。
+ * 主题层（theme）——设计语言探索用。
  *
- * 与主题层的分工，这是本次探索最重要的一条结论：
- *   主题（theme）= 颜色。33 个变量，见 src/theme/theme-contract.ts。已经能自定义。
- *   风格（skin）  = 形状 + 节奏 + 装饰 + **角色映射**。就是本文件。
- * 两者正交：任意风格 × 任意主题都应该成立，所以本文件里**不许出现任何字面颜色**，
- * 只许引用主题变量，或用 color-mix 从主题变量派生。
+ * 与配色层的分工，这是本次探索最重要的一条结论：
+ *   配色（colorway）= 颜色。33 个变量，见 src/colorway/colorway-contract.ts。已经能自定义。
+ *   主题（theme）    = 形状 + 节奏 + 装饰 + **角色映射**。就是本文件。
+ * 两者正交：任意主题 × 任意配色都应该成立，所以本文件里**不许出现任何字面颜色**，
+ * 只许引用配色变量，或用 color-mix 从配色变量派生。
  *
- * 「角色映射」是容易被忽略的一层：控件的面用哪个主题色、描边用不用色、
- * 分隔靠线还是靠底色——这些是风格决策，不是颜色决策。quiet 风格的按钮默认
- * 无边框无底色，terminal 风格的面板靠硬边框分层，表达的都是这一层。
+ * 同理，要按明暗分档时必须挂 `[data-nb-appearance="dark"]`（配色的**明暗属性**），
+ * 不能挂 `[data-nb-colorway="dark"]`（配色的**身份**）——后者对用户自定义的配色一律失效。
  *
- * 选择器用 :root[data-nb-skin=...]（0,2,0）而不是 [data-nb-skin=...]（0,1,0），
+ * 「角色映射」是容易被忽略的一层：控件的面用哪个配色变量、描边用不用色、
+ * 分隔靠线还是靠底色——这些是主题决策，不是颜色决策。quiet 主题的按钮默认
+ * 无边框无底色，terminal 主题的面板靠硬边框分层，表达的都是这一层。
+ *
+ * 选择器用 :root[data-nb-theme=...]（0,2,0）而不是 [data-nb-theme=...]（0,1,0），
  * 是为了确定地压过 src/tokens.css 的 :root（0,1,0）——Nuxt 模块注入的 dist/nb-ui.css
  * 排在本文件之后，同权重时靠源码顺序会输。
+ *
+ * TODO(批 3)：本文件会被拆成 themes/<id>/vars.css，五个块各归各的主题包。
  */
 
-/* ── 基线：所有风格都必须定义的键，缺项时回落到这里，避免探索页出现「某个风格少一个变量就塌了」 ── */
-:root[data-nb-skin] {
+/* ── 基线：所有主题都必须定义的键，缺项时回落到这里，避免探索页出现「某个主题少一个变量就塌了」 ── */
+:root[data-nb-theme] {
     --font-display: var(--font-ui);
     --tracking-ui: 0;
 
@@ -35,11 +40,11 @@
 
     --elevation-raised: none;
 
-    /* 玻璃（Liquid Glass）。默认全关，只有玻璃风格打开。
+    /* 玻璃（Liquid Glass）。默认全关，只有玻璃主题打开。
        四条硬约束，写在这里免得下次再踩：
        1. blur 只有在**面本身半透明**时才看得见——两者必须成对给，只给 blur 等于没给。
        2. backdrop-filter 只能糊「页面内已经画出来的东西」，糊不到操作系统桌面。
-          所以玻璃风格必须自带 --window-backdrop 这层底纹，否则就是「糊一片纯色」＝零效果。
+          所以玻璃主题必须自带 --window-backdrop 这层底纹，否则就是「糊一片纯色」＝零效果。
        3. 只做 blur + 白色半透明得到的是 2013 年式 frosted glass。Liquid Glass 的判据是
           **边缘折射**（--glass-lens）+ **镜面高光**（--glass-rim）——轮廓由光画出来，
           不是由一条固定白边画出来。
@@ -48,7 +53,7 @@
     --glass-blur: none;
     --glass-blur-strong: none;
     /* 折射档是**完整配方**而不是一个前缀。拼接写法（backdrop-filter: var(折射) var(模糊)）
-       在两者都是 none 时会拼出非法的 `none none`，整条声明作废——非玻璃风格靠「碰巧退回
+       在两者都是 none 时会拼出非法的 `none none`，整条声明作废——非玻璃主题靠「碰巧退回
        初始值」才没出事。写成两套完整值就没有这个隐患。 */
     --glass-lens: none;
     --glass-lens-strong: none;
@@ -58,7 +63,7 @@
     --window-backdrop: none;
 
     /* 角色映射：默认口径 = 当前 nb-ui 的做法。
-       按钮与输入分开两组，因为「按钮透明、输入有底」是真实存在的组合（quiet 风格）。 */
+       按钮与输入分开两组，因为「按钮透明、输入有底」是真实存在的组合（quiet 主题）。 */
     --control-surface: var(--bg-input);
     --control-outline: var(--border-color);
     --button-surface: var(--bg-input);
@@ -68,7 +73,7 @@
     --sidebar-surface: var(--bg-sidebar);
     --toolbar-surface: var(--bg-panel);
     --overlay-surface: var(--bg-panel);
-    /* 操作条 / 表头这类「窄条 chrome」的底。玻璃风格下必须跟着透，否则一条实心带子
+    /* 操作条 / 表头这类「窄条 chrome」的底。玻璃主题下必须跟着透，否则一条实心带子
        横在玻璃对话框中间，整块玻璃就破了。 */
     --strip-surface: var(--bg-subtle);
     --divider: var(--border-color);
@@ -82,7 +87,7 @@
 }
 
 /* ══ 1. editorial ── 编辑室：纸感、克制、靠边框和底色分层，不靠阴影 ══════════════ */
-:root[data-nb-skin="editorial"] {
+:root[data-nb-theme="editorial"] {
     --font-ui: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     --font-display: Georgia, "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -132,7 +137,7 @@
  *
  * 层级规则同样是硬的：Liquid Glass 是**导航 / 控件层**的材料，浮在内容之上，内容从下面滚过。
  * Apple 明确不建议用在内容层——页面背景、卡片、表格、正文面板、普通输入框都不该套玻璃，
- * 也不该出现 glass-on-glass。所以这套风格里：工具栏 / 侧栏 / 菜单 / 对话框是玻璃，
+ * 也不该出现 glass-on-glass。所以这套主题里：工具栏 / 侧栏 / 菜单 / 对话框是玻璃，
  * 内容面板和输入框是实心的。
  *
  * 三处边界写在明处：
@@ -141,7 +146,7 @@
  * · backdrop-filter 糊不到操作系统桌面。要糊真桌面得由桌面壳开窗体级 vibrancy
  *   （Electron 的 `vibrancy` / `backgroundMaterial`，Tauri 的 `window-vibrancy`），纯 Web 拿不到。
  * · Apple 没有公开 blur 半径、圆角、折射率的具体数值。下面的取值是视觉近似，不是官方参数。 */
-:root[data-nb-skin="macos"] {
+:root[data-nb-theme="macos"] {
     --font-ui: -apple-system, "SF Pro Text", "Helvetica Neue", "PingFang SC", system-ui, sans-serif;
     --font-display: var(--font-ui);
     --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
@@ -192,7 +197,7 @@
     /* 交互时抬起：Apple 的说法是控件会 flex / lift / 短暂浮起，光从触点扩散 */
     --glass-lift: translateY(-1px) scale(1.015);
 
-    /* 窗体底纹＝这套风格自带的「桌面壁纸」。全部由主题色派生，5 套主题下自动跟着变。
+    /* 窗体底纹＝这套主题自带的「桌面壁纸」。全部由配色变量派生，5 套配色下自动跟着变。
        没有它，折射和磨砂作用在一片纯色上，等于零效果。 */
     --window-backdrop:
         radial-gradient(58% 46% at 12% 2%, color-mix(in srgb, var(--accent-main) 34%, transparent) 0%, transparent 72%),
@@ -238,7 +243,7 @@
 }
 
 /* ══ 3. quiet ── 低 chrome：界面退场，控件默认无边框无底色，hover 才显形 ══════════ */
-:root[data-nb-skin="quiet"] {
+:root[data-nb-theme="quiet"] {
     --font-ui: system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif;
     --font-display: var(--font-ui);
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -290,7 +295,7 @@
 }
 
 /* ══ 4. terminal ── 高密度 IDE：近乎直角、纯边框分层、无阴影无动效 ═══════════════ */
-:root[data-nb-skin="terminal"] {
+:root[data-nb-theme="terminal"] {
     --font-ui: "Segoe UI", system-ui, -apple-system, "PingFang SC", sans-serif;
     --font-display: var(--font-ui);
     --font-mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Consolas, monospace;
@@ -340,7 +345,7 @@
 }
 
 /* ══ 5. aurora ── 现代精致：大圆角、多层柔阴影、微渐变、双层焦点环 ═══════════════ */
-:root[data-nb-skin="aurora"] {
+:root[data-nb-theme="aurora"] {
     --font-ui: "Inter", "Inter var", system-ui, -apple-system, "PingFang SC", sans-serif;
     --font-display: var(--font-ui);
     --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -371,7 +376,7 @@
     --inset-shadow: none;
 
     /* 与 macos 的区别：aurora 的面是**不透明**的，深度全靠外阴影和环境光，不用磨砂。
-       上一版这几个阴影的 alpha 太低（18% / 1px），在浅色主题上肉眼为零，等于没有风格。 */
+       上一版这几个阴影的 alpha 太低（18% / 1px），在浅色配色上肉眼为零，等于没有主题。 */
     --window-backdrop:
         radial-gradient(72% 48% at 50% -8%, color-mix(in srgb, var(--accent-main) 16%, transparent) 0%, transparent 68%),
         radial-gradient(46% 36% at 92% 8%, color-mix(in srgb, var(--status-info) 12%, transparent) 0%, transparent 70%);
@@ -397,7 +402,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :root[data-nb-skin] {
+    :root[data-nb-theme] {
         --motion-fast: 0ms;
         --motion-base: 0ms;
         --motion-enter: 0ms;
@@ -414,7 +419,7 @@
  * 真要交付还得在产品里自带一个开关——这里先把 CSS 侧的合同立住。
  */
 @media (prefers-reduced-transparency: reduce) {
-    :root[data-nb-skin] {
+    :root[data-nb-theme] {
         --glass-blur: none;
         --glass-blur-strong: none;
         --glass-lens: none;
@@ -428,7 +433,7 @@
 }
 
 @media (prefers-contrast: more) {
-    :root[data-nb-skin] {
+    :root[data-nb-theme] {
         --glass-blur: none;
         --glass-blur-strong: none;
         --glass-lens: none;

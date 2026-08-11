@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {describe, expect, it} from "vitest";
 import {nbDesignTokens} from "./tokens";
-import {nbThemeVarKeys} from "./theme-contract";
+import {nbColorwayVarKeys} from "../colorway/colorway-contract";
 
 /**
  * 设计 token 层兜底（编辑室草案 §4 / Task 146 D11）。
@@ -24,7 +24,7 @@ describe("nb-ui design tokens", () => {
 
     it("keeps design tokens out of the per-theme colour contract", () => {
         // 排版/间距/圆角/动效不随主题变化，混进颜色契约会让每套预设重复声明一遍
-        const overlap = nbDesignTokens.filter((token) => (nbThemeVarKeys as readonly string[]).includes(token));
+        const overlap = nbDesignTokens.filter((token) => (nbColorwayVarKeys as readonly string[]).includes(token));
 
         expect(overlap, `这些 token 不该同时出现在颜色契约里: ${overlap.join(", ")}`).toEqual([]);
     });
@@ -52,14 +52,14 @@ describe("nb-ui design tokens", () => {
     });
 
     it("declares tokens only at :root, never per theme host", () => {
-        // applyNbTheme 会给每个主题宿主加 .nb-ui-theme，而 html 与 body 都是宿主。
+        // applyColorway 会给每个主题宿主加 .nb-ui-colorway，而 html 与 body 都是宿主。
         // 一旦 tokens.css 也按宿主声明，body 就会把 html 上的覆盖遮住，换肤层直接失效，
         // 且现象是「变量改了但元素没变」。2026-08-10 实测踩过这个坑，这条守住它。
         // 只看选择器：注释里提到这个 class 名是允许的（正是用来解释为什么不能用）。
         const withoutComments = readTokensCss().replaceAll(/\/\*[\s\S]*?\*\//g, "");
 
-        expect(withoutComments, "tokens.css 不得按 .nb-ui-theme 宿主重复声明 token，否则根级覆盖会被遮住").not.toContain(
-            ".nb-ui-theme",
+        expect(withoutComments, "tokens.css 不得按 .nb-ui-colorway 宿主重复声明 token，否则根级覆盖会被遮住").not.toContain(
+            ".nb-ui-colorway",
         );
     });
 });

@@ -7,7 +7,7 @@ import type {TableColumn} from "../../../src/components/display/Table.vue";
 import type {BadgeTone} from "../../../src/components/display/Badge.vue";
 
 // 这一页渲染的是**当前尚未重构的 nb-ui 组件**（阶段 1 只换了地基，没动组件）。
-// 它对风格切换基本不响应——组件把尺寸刻度硬编码在模板里，这正是阶段 2 要修的问题。
+// 它对主题切换基本不响应——组件把尺寸刻度硬编码在模板里，这正是阶段 2 要修的问题。
 // 留着它是为了有个「改造前」的对照面。
 const notification = useNotification();
 const dialogOpen = ref(false);
@@ -81,9 +81,9 @@ const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warnin
             <header>
                 <h1 class="text-2xl font-semibold">组件画廊（改造前）</h1>
                 <p class="mt-2 text-sm text-[var(--text-secondary)]">
-                    当前 nb-ui 的 28 个组件。它们还没有消费设计 token，所以**切换风格时这一页基本不会变**——
-                    这正是阶段 2 要解决的问题。风格判断请看
-                    <NuxtLink to="/" class="underline">风格对照页</NuxtLink>。
+                    当前 nb-ui 的 28 个组件。它们还没有消费设计 token，所以**切换主题时这一页基本不会变**——
+                    这正是阶段 2 要解决的问题。主题判断请看
+                    <NuxtLink to="/" class="underline">主题对照页</NuxtLink>。
                 </p>
             </header>
 

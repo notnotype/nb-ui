@@ -2,7 +2,7 @@
  * 设计 token 层（编辑室草案 §4）。
  *
  * 事实源。排版 / 间距 / 圆角 / 层级 / 动效五组，**不随主题变化**，所以不进
- * theme-contract.ts 的颜色契约，而是在这里一次性声明。名单与用途见 theme/tokens.ts。
+ * colorway/colorway-contract.ts 的配色契约，而是在这里一次性声明。名单与用途见 theme/tokens.ts。
  *
  * 落地口径按 Task 146 的 D11：先在 nb-ui 实现并在组件上验证，NeuroBook 主仓保持零改动，
  * 阶段 4 再合流回主仓 app/utils/theme/README.md 的变量总表。
@@ -10,10 +10,10 @@
  * 组件只消费 semantic 角色（--text-sm / --radius-control / --elevation-popover …），
  * 不直接写字面值。阶段 1 只定义，阶段 3 才在组件上全面替换裸值。
  *
- * **选择器只用 :root，不要加 .nb-ui-theme**（2026-08-10 实测踩过）。
- * applyNbTheme 会给每个主题宿主加 .nb-ui-theme，而 html 和 body 都是宿主。原写法
- * `:where(.nb-ui-theme), :root` 会在 body 上把同一批 token **重新声明一遍**，于是任何
- * 在 html 上做的覆盖（换肤层就是这么做的）都会被 body 的重声明遮住——自定义 UI 风格
+ * **选择器只用 :root，不要加 .nb-ui-colorway**（2026-08-10 实测踩过）。
+ * applyColorway 会给每个主题宿主加 .nb-ui-colorway，而 html 和 body 都是宿主。原写法
+ * `:where(.nb-ui-colorway), :root` 会在 body 上把同一批 token **重新声明一遍**，于是任何
+ * 在 html 上做的覆盖（主题层就是这么做的）都会被 body 的重声明遮住——自定义 UI 主题
  * 直接失效，且现象是「变量改了但元素没变」，很难查。
  * token 不随主题变化，靠继承从 :root 下发就够，没有理由按宿主重复声明。
  */

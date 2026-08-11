@@ -97,14 +97,24 @@ Shared style registries (register instead of copying values):
 - `.nb-ui-popover-surface` (styles.css) — floating panel border/background/shadow (Dropdown, Combobox, ContextMenu, Tooltip, Dialog).
 - `.nb-ui-menu-item-danger` (styles.css) — destructive menu items (Dropdown, ContextMenu).
 
-## Theme
+## Colourway
 
-The host app must provide the base theme CSS variables listed in `src/theme/theme-contract.ts`.
+> **Renamed in 0.2.0-alpha.** What used to be called "theme" — a set of colour variables — is now a
+> **colourway**, and it moved from `@notnotype/nb-ui/theme` to `@notnotype/nb-ui/colorway`. "Theme"
+> now means a package that can change shape, rhythm, decoration and (later) component implementations
+> on top of any colourway. Rename map: `applyNbTheme` → `applyColorway`, `createThemeStore` →
+> `createColorwayStore`, `nbThemePresets` → `nbColorways`, `NbThemeVars` → `NbColorwayVars`,
+> `NB_UI_THEME_HOST_CLASS` → `NB_UI_COLORWAY_HOST_CLASS` (the CSS class it holds also changed from
+> `.nb-ui-theme` to `.nb-ui-colorway`). Store members follow: `setTheme` → `setColorway`,
+> `initTheme` → `initColorway`, `themeIds` → `colorwayIds`, `themeMeta` → `colorwayMeta`,
+> `themes` → `colorways`.
+
+The host app must provide the base colour variables listed in `src/colorway/colorway-contract.ts`.
 
 ```ts
-import {applyNbTheme, defaultDarkTheme} from "@notnotype/nb-ui/theme";
+import {applyColorway, defaultDarkColorway} from "@notnotype/nb-ui/colorway";
 
-applyNbTheme(document.body, defaultDarkTheme);
+applyColorway(document.body, defaultDarkColorway);
 ```
 
 Required public tokens (33 — aligned with the NeuroBook main repo's variable table, minus its six
@@ -138,26 +148,28 @@ editor/domain-specific ones, plus nb-ui's own `--shadow-panel` / `--overlay-bg`)
 --overlay-bg
 ```
 
-`defaultDarkTheme` and `defaultLightTheme` are aliases of the built-in presets (single source). Five presets ship with the library:
+`defaultDarkColorway` and `defaultLightColorway` are aliases of the built-in table (single source).
+Five colourways ship with the library:
 
 ```ts
-import {applyNbTheme, nbThemePresets, nbThemePresetIds, nbThemePresetMeta, NB_DEFAULT_PRESET_ID} from "@notnotype/nb-ui/theme";
+import {applyColorway, nbColorways, nbColorwayIds, nbColorwayMeta, NB_DEFAULT_COLORWAY_ID} from "@notnotype/nb-ui/colorway";
 
-applyNbTheme(document.body, nbThemePresets.midnight);
+applyColorway(document.body, nbColorways.midnight);
 ```
 
-Preset ids: `sepia` (default) / `light` / `dark` / `midnight` / `slate`. Products can extend the theme with extra `--*` variables, but nb-ui components only depend on the listed public tokens.
+Colourway ids: `sepia` (default) / `light` / `dark` / `midnight` / `slate`. Products can add extra
+`--*` variables, but nb-ui components only depend on the listed public tokens.
 
-> **Breaking change in 0.2.0-alpha.** The preset lineup was replaced. `catppuccin` / `dracula` /
+> **Breaking change in 0.2.0-alpha.** The lineup was replaced. `catppuccin` / `dracula` /
 > `monokai` / `one-dark-pro` / `tokyo-night` are retired, and the default changed from `dark` to
-> `sepia`. Stored ids are migrated automatically by `createThemeStore` via `retiredThemeAliases`
+> `sepia`. Stored ids are migrated automatically by `createColorwayStore` via `retiredColorwayAliases`
 > (`dracula` / `tokyo-night` / `catppuccin` → `slate`, `monokai` → `midnight`, `one-dark-pro` → `dark`),
-> so users keep a comparable theme instead of silently landing on the default. If you pass a custom
-> `themes` table, pass your own `aliases` map too.
+> so users keep a comparable colourway instead of silently landing on the default. If you pass a custom
+> `colorways` table, pass your own `aliases` map too.
 
 ## Design tokens
 
-Beyond colour, nb-ui ships five groups of theme-independent tokens (typography, spacing, radius,
+Beyond colour, nb-ui ships five groups of colourway-independent tokens (typography, spacing, radius,
 elevation, motion). Values live in `src/tokens.css`; the registry is exported for reference:
 
 ```ts
@@ -166,19 +178,23 @@ import {nbDesignTokens, nbTypographyTokens, nbRadiusTokens} from "@notnotype/nb-
 
 Two things to know if you also use Tailwind: nb-ui sets `--text-sm` to 13px and `--text-lg` to 16px
 (a deliberate control-surface type scale), which changes what the `text-sm` / `text-lg` utilities mean
-in your app; and `--elevation-popover` / `--elevation-dialog` are derived from the themed
+in your app; and `--elevation-popover` / `--elevation-dialog` are derived from the colourway's
 `--shadow-color`, so never hard-code an rgba shadow.
 
-For the full theme session (apply + localStorage persistence + startup restore), use `createThemeStore` instead of re-implementing it per app:
+For the full colourway session (apply + localStorage persistence + startup restore), use
+`createColorwayStore` instead of re-implementing it per app:
 
 ```ts
-// app/composables/useTheme.ts — module-level create = app-wide singleton
-import {createThemeStore} from "@notnotype/nb-ui/theme";
+// app/composables/useColorway.ts — module-level create = app-wide singleton
+import {createColorwayStore} from "@notnotype/nb-ui/colorway";
 
-const store = createThemeStore({storageKey: "my-app-theme"});
-export function useTheme() {
+const store = createColorwayStore({storageKey: "my-app-colorway"});
+export function useColorway() {
     return store;
 }
 ```
 
-`createThemeStore` accepts custom `themes` / `meta` tables for products that ship their own theme ids.
+`createColorwayStore` accepts custom `colorways` / `meta` tables for products that ship their own ids.
+It also writes `data-nb-appearance="light" | "dark"` on `<html>` alongside `color-scheme`, so themes
+can branch on light/dark in plain CSS — `color-scheme` itself is not selectable.
+

@@ -1,14 +1,14 @@
 /*
  * 对照页元素层（showcase）。
  *
- * 定位：**风格探索用的手写标记**，不是 nb-ui 的真组件。
- * 之所以不直接用 nb-ui 组件来演示风格，是因为现有 28 个组件把尺寸刻度硬编码在模板里
- * （Tabs.vue 里是 h-8 / px-2.5 / gap-1.5 / text-xs 这种），它们不消费 token，五套风格
- * 里有四套会被这些裸值顶回去。这层的作用是先把「风格能不能表达」这件事验掉；
+ * 定位：**主题探索用的手写标记**，不是 nb-ui 的真组件。
+ * 之所以不直接用 nb-ui 组件来演示主题，是因为现有 28 个组件把尺寸刻度硬编码在模板里
+ * （Tabs.vue 里是 h-8 / px-2.5 / gap-1.5 / text-xs 这种），它们不消费 token，五套主题
+ * 里有四套会被这些裸值顶回去。这层的作用是先把「主题能不能表达」这件事验掉；
  * 选定之后再把取值搬进 src/tokens.css，并在阶段 2 重写组件时消费它。
  *
- * 纪律：本文件只允许出现两类值——skins.css 的风格变量，和主题的 33 个颜色变量。
- * 出现任何字面 px / 颜色，就说明风格契约缺了一项，应该去补契约而不是在这里写死。
+ * 纪律：本文件只允许出现两类值——themes.css 的主题变量，和配色的 33 个颜色变量。
+ * 出现任何字面 px / 颜色，就说明主题契约缺了一项，应该去补契约而不是在这里写死。
  */
 
 .sc-root {
@@ -19,7 +19,7 @@
     color: var(--text-main);
     background-color: var(--bg-main);
     /* 窗体底纹。attachment: fixed 让它像桌面壁纸一样相对窗口固定，内容从它上面滚过去——
-       这是磨砂玻璃看起来「在窗口里」而不是「贴在内容上」的关键。非玻璃风格该变量为 none。 */
+       这是磨砂玻璃看起来「在窗口里」而不是「贴在内容上」的关键。非玻璃主题该变量为 none。 */
     background-image: var(--window-backdrop);
     background-attachment: fixed;
 }
@@ -73,7 +73,7 @@
  *   ② backdrop-filter        —— blur + 提饱和 + 提亮
  *   ③ 边缘折射 lensing       —— @supports 渐进增强，只有 Chromium 吃 url() backdrop-filter
  *   ④ 镜面高光 rim           —— ::after 上的渐变描边，替代固定白边
- * 非玻璃风格下这四个变量全是 none，整个类是惰性的，不额外付出合成代价。
+ * 非玻璃主题下这四个变量全是 none，整个类是惰性的，不额外付出合成代价。
  */
 .sc-glass {
     position: relative;
@@ -211,7 +211,7 @@
 
 /* Liquid Glass 里控件按下会短暂「浮起」并轻微放大，光从触点扩散。
    这里只做 lift 那一半——光扩散要粒子/着色器，不在 CSS 变量层的能力范围内。
-   非玻璃风格 --glass-lift 为 none，行为不变。 */
+   非玻璃主题 --glass-lift 为 none，行为不变。 */
 .sc-btn:active:not(:disabled) {
     transform: var(--glass-lift);
 }

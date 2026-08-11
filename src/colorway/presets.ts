@@ -1,24 +1,24 @@
-import type {NbThemeVars} from "./theme-contract";
+import type {NbColorwayVars} from "./colorway-contract";
 
 /**
- * nb-ui 内置主题预设（编辑室草案 §5 的新 5 套阵容）。
+ * nb-ui 内置配色（编辑室草案 §5 的新 5 套阵容）。
  *
- * 全部基于变量契约（NbThemeVars）定义，消费方 applyNbTheme 后所有组件自动换肤。
+ * 全部基于配色契约（NbColorwayVars）定义，消费方 applyColorway 后所有组件自动换色。
  *
  * - `sepia` / `light` / `dark` 的色值取自 NeuroBook 主仓 `app/utils/theme/theme-tokens.ts`，
  *   逐字对齐，主仓那份是事实源；这里只去掉 6 个领域专用变量，并补上 nb-ui 自有的三个。
- * - `midnight` / `slate` 是新主题，草案只给了定位没给色值，这是第一版（Task 146 D13），
+ * - `midnight` / `slate` 是新配色，草案只给了定位没给色值，这是第一版（Task 146 D13），
  *   待 playground 逐套切过后按观感调整。
  * - 已下线：`catppuccin` / `dracula` / `monokai` / `one-dark-pro` / `tokyo-night`。
- *   旧 id 由 retiredThemeAliases 承接，不会静默回落到默认主题。
+ *   旧 id 由 retiredColorwayAliases 承接，不会静默回落到默认配色。
  *
  * 暗色的隐喻是「夜里的书桌」，不是「把纸调黑」，也不是高饱和紫粉。
  */
-export type NbThemePresetId = "sepia" | "light" | "dark" | "midnight" | "slate";
-export type ThemeAppearance = "light" | "dark";
+export type NbColorwayId = "sepia" | "light" | "dark" | "midnight" | "slate";
+export type ColorwayAppearance = "light" | "dark";
 
-/** 预设元信息：展示名与明暗归属。 */
-export const nbThemePresetMeta: Record<NbThemePresetId, {label: string; appearance: ThemeAppearance}> = {
+/** 配色元信息：展示名与明暗归属。 */
+export const nbColorwayMeta: Record<NbColorwayId, {label: string; appearance: ColorwayAppearance}> = {
     sepia: {label: "Sepia Paper", appearance: "light"},
     light: {label: "Light Editorial", appearance: "light"},
     dark: {label: "Default Dark", appearance: "dark"},
@@ -26,20 +26,20 @@ export const nbThemePresetMeta: Record<NbThemePresetId, {label: string; appearan
     slate: {label: "Cold Stone", appearance: "dark"},
 };
 
-/** 预设 id 列表（用于切换器遍历）。 */
-export const nbThemePresetIds = Object.keys(nbThemePresetMeta) as NbThemePresetId[];
+/** 配色 id 列表（用于切换器遍历）。 */
+export const nbColorwayIds = Object.keys(nbColorwayMeta) as NbColorwayId[];
 
-/** 默认预设。与主仓口径一致：默认主题是 sepia。 */
-export const NB_DEFAULT_PRESET_ID: NbThemePresetId = "sepia";
+/** 默认配色。与主仓口径一致：默认是 sepia。 */
+export const NB_DEFAULT_COLORWAY_ID: NbColorwayId = "sepia";
 
 /**
- * 已下线主题 id 的迁移映射。
+ * 已下线配色 id 的迁移映射。
  *
- * 只作用于**读取旧配置**（localStorage / 持久化设置），不出现在主题选择器里。
- * 没有这一层的话，themeStore 对未知 id 静默回退默认主题——原本用 Dracula 的人某天
+ * 只作用于**读取旧配置**（localStorage / 持久化设置），不出现在配色选择器里。
+ * 没有这一层的话，配色 store 对未知 id 静默回退默认配色——原本用 Dracula 的人某天
  * 打开会变成米黄纸，且没有任何提示。映射口径与编辑室草案 §5.2 一致。
  */
-export const retiredThemeAliases: Record<string, NbThemePresetId> = {
+export const retiredColorwayAliases: Record<string, NbColorwayId> = {
     dracula: "slate",
     "tokyo-night": "slate",
     catppuccin: "slate",
@@ -54,8 +54,8 @@ const LIGHT_SHADOW = "0 1px 2px rgba(15, 23, 42, 0.10), 0 18px 44px rgba(15, 23,
 const DARK_OVERLAY = "rgba(0, 0, 0, 0.5)";
 const LIGHT_OVERLAY = "rgba(15, 23, 42, 0.35)";
 
-/** 预设变量表：唯一色值来源。 */
-export const nbThemePresets: Record<NbThemePresetId, NbThemeVars> = {
+/** 配色变量表：唯一色值来源。 */
+export const nbColorways: Record<NbColorwayId, NbColorwayVars> = {
     sepia: {
         "--color-scheme": "light",
         "--bg-main": "#f4ecd8",
@@ -244,8 +244,8 @@ export const nbThemePresets: Record<NbThemePresetId, NbThemeVars> = {
 };
 
 /**
- * 历史默认主题别名：现在与预设 dark / light 同源，避免两套"默认色值"漂移。
- * 新代码请直接用 nbThemePresets。
+ * 历史默认配色别名：现在与 dark / light 同源，避免两套"默认色值"漂移。
+ * 新代码请直接用 nbColorways。
  */
-export const defaultDarkTheme = nbThemePresets.dark;
-export const defaultLightTheme = nbThemePresets.light;
+export const defaultDarkColorway = nbColorways.dark;
+export const defaultLightColorway = nbColorways.light;

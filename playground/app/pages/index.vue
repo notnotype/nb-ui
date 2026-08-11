@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {nextTick, onMounted, ref, watch} from "vue";
-import {useSkin} from "../composables/useSkin";
 import {useTheme} from "../composables/useTheme";
+import {useColorway} from "../composables/useColorway";
 
-const skin = useSkin();
 const theme = useTheme();
+const colorway = useColorway();
 
-// ── 实时读数：切风格时把关键取值读出来，省得回去翻 skins.css ──────────────────
+// ── 实时读数：切主题时把关键取值读出来，省得回去翻 themes.css ──────────────────
 const READOUT = [
     {key: "--radius-control", label: "控件圆角"},
     {key: "--radius-panel", label: "面板圆角"},
@@ -37,7 +37,7 @@ function refreshReadout(): void {
 onMounted(() => {
     void nextTick(refreshReadout);
 });
-watch([skin.current, theme.current], () => {
+watch([theme.current, colorway.current], () => {
     void nextTick(refreshReadout);
 });
 
@@ -84,14 +84,14 @@ const badges = [
 <template>
     <main class="sc-root min-h-full px-4 py-6">
         <div class="mx-auto flex max-w-6xl flex-col gap-8">
-            <!-- ── 当前风格说明 ──────────────────────────────────────────────── -->
+            <!-- ── 当前主题说明 ──────────────────────────────────────────────── -->
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-baseline gap-3">
-                    <h1 class="sc-display">{{ skin.skinMeta[skin.current.value].label }}</h1>
-                    <span class="sc-secondary">{{ skin.skinMeta[skin.current.value].tagline }}</span>
-                    <span class="sc-muted">· 主题 {{ theme.themeMeta[theme.current.value].label }}</span>
+                    <h1 class="sc-display">{{ theme.themeMeta[theme.current.value].label }}</h1>
+                    <span class="sc-secondary">{{ theme.themeMeta[theme.current.value].tagline }}</span>
+                    <span class="sc-muted">· 配色 {{ colorway.colorwayMeta[colorway.current.value].label }}</span>
                 </div>
-                <p class="sc-secondary max-w-3xl">{{ skin.skinMeta[skin.current.value].note }}</p>
+                <p class="sc-secondary max-w-3xl">{{ theme.themeMeta[theme.current.value].note }}</p>
 
                 <div class="flex flex-wrap items-center gap-2">
                     <span v-for="item in readout" :key="item.label" class="sc-kbd">
@@ -105,13 +105,13 @@ const badges = [
                 </div>
             </section>
 
-            <!-- ── ① 真实界面切片：这才是判断风格的主要依据 ───────────────────── -->
+            <!-- ── ① 真实界面切片：这才是判断主题的主要依据 ───────────────────── -->
             <section class="flex flex-col gap-3">
                 <h2 class="sc-title sc-secondary">① 界面切片 · 写作工作台</h2>
 
                 <!--
                     窗口构造刻意照着真实 macOS 窗口来：工具栏和侧栏是导航层（玻璃，透出窗体底纹），
-                    内容区是内容层（实心）。玻璃风格之外这些类是惰性的，看起来和原来一样。
+                    内容区是内容层（实心）。玻璃主题之外这些类是惰性的，看起来和原来一样。
                 -->
                 <div class="sc-window">
                     <div class="sc-toolbar sc-glass">

@@ -23,11 +23,13 @@
     prefix: false;
 }
 
-/* 库源码的类名扫描面。产物要自带组件用到的原子类，消费方不必再扫 node_modules。 */
+/* 库源码的类名扫描面。产物要自带组件用到的原子类，消费方不必再扫 node_modules。
+ *
+ * 只扫组件与 composable：colorway/ 与 theme/ 的 .ts 里装的是 CSS 变量名和色值，没有原子类，
+ * 扫了反而会误判——`sepia` 这个配色 id 曾被当成 `sepia()` 滤镜工具类产出一条 `.sepia` 规则。 */
 @source "./components/**/*.vue";
 @source "./components/**/*.ts";
 @source "./composables/**/*.ts";
-@source "./theme/**/*.ts";
 
 /*
  * 图标登记面（实测结论，勿凭记忆改）：
@@ -66,6 +68,6 @@
 /* 设计 token 层（草案 §4 五组：排版/间距/圆角/层级/动效），不随主题变化 */
 @import "./tokens.css";
 
-/* 基座类（.nb-ui-theme / .nb-ui-focus-ring / .nb-ui-control / .nb-ui-popover-surface / .nb-ui-menu-item-danger）。
+/* 基座类（.nb-ui-colorway / .nb-ui-focus-ring / .nb-ui-control / .nb-ui-popover-surface / .nb-ui-menu-item-danger）。
    排在 utilities 之后，保持与替换前相同的「同特异性时后来者胜」裁决。 */
 @import "./styles.css";
