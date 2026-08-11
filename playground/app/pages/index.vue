@@ -1,189 +1,343 @@
 <script setup lang="ts">
-import {ref} from "vue";
-import {useNotification} from "../../../src/composables";
-import type {ContextMenuItem} from "../../../src/components/feedback/context-menu.types";
-import type {TabsItem} from "../../../src/components/controls/Tabs.vue";
-import type {TableColumn} from "../../../src/components/display/Table.vue";
-import type {BadgeTone} from "../../../src/components/display/Badge.vue";
+import {nextTick, onMounted, ref, watch} from "vue";
+import {useSkin} from "../composables/useSkin";
+import {useTheme} from "../composables/useTheme";
 
-const notification = useNotification();
-const dialogOpen = ref(false);
-const windowOpen = ref(false);
-const mode = ref("source");
-const enabled = ref(true);
-const name = ref("nb-ui");
-const count = ref<number | null>(3);
-const framework = ref<string | null>(null);
-const tags = ref<string[]>(["vue", "nuxt"]);
-const activeTab = ref("controls");
-const page = ref(3);
+const skin = useSkin();
+const theme = useTheme();
 
-const menuItems = [
-    {label: "复制", value: "copy", iconClass: "i-lucide-copy"},
-    {label: "导出", value: "export", iconClass: "i-lucide-download"},
-    {label: "已选择", value: "active", active: true, rightIconClass: "i-lucide-check"},
-    {label: "", value: "sep", separator: true},
-    {label: "删除", value: "delete", iconClass: "i-lucide-trash-2", tone: "danger" as const},
-];
+// ── 实时读数：切风格时把关键取值读出来，省得回去翻 skins.css ──────────────────
+const READOUT = [
+    {key: "--radius-control", label: "控件圆角"},
+    {key: "--radius-panel", label: "面板圆角"},
+    {key: "--control-h-md", label: "控件高"},
+    {key: "--text-sm", label: "正文字号"},
+    {key: "--border-w", label: "描边"},
+    {key: "--leading-ui", label: "行高"},
+    {key: "--tracking-ui", label: "字距"},
+] as const;
 
-const tabItems: TabsItem[] = [
-    {value: "controls", label: "控件", iconClass: "i-lucide-sliders-horizontal"},
-    {value: "data", label: "数据", count: 4},
-    {value: "off", label: "禁用", disabled: true},
-];
+const readout = ref<{label: string; value: string}[]>([]);
+const surfaceRaise = ref("");
+const elevationRaised = ref("");
+const fontUi = ref("");
+const surfaceBlur = ref("");
+const refraction = ref("");
 
-// 右键菜单演示：含子菜单 / 危险项 / 分隔线
-const contextMenuVisible = ref(false);
-const contextMenuX = ref(0);
-const contextMenuY = ref(0);
-const contextItems: ContextMenuItem[] = [
-    {label: "打开", iconClass: "i-lucide-folder-open", shortcut: "Enter", action: () => notification.info("打开")},
-    {label: "重命名", iconClass: "i-lucide-pencil", action: () => notification.info("重命名")},
-    {
-        label: "导出为",
-        iconClass: "i-lucide-download",
-        children: [
-            {label: "Markdown", action: () => notification.info("导出 Markdown")},
-            {label: "JSON", action: () => notification.info("导出 JSON")},
-        ],
-    },
-    {separator: true},
-    {label: "删除", iconClass: "i-lucide-trash-2", tone: "danger", action: () => notification.warning("已删除")},
-];
-
-function openContextMenu(event: MouseEvent): void {
-    contextMenuX.value = event.clientX;
-    contextMenuY.value = event.clientY;
-    contextMenuVisible.value = true;
+function refreshReadout(): void {
+    const cs = getComputedStyle(document.documentElement);
+    readout.value = READOUT.map((item) => ({label: item.label, value: cs.getPropertyValue(item.key).trim() || "—"}));
+    surfaceRaise.value = cs.getPropertyValue("--surface-raise").trim();
+    elevationRaised.value = cs.getPropertyValue("--elevation-raised").trim();
+    surfaceBlur.value = cs.getPropertyValue("--glass-blur").trim();
+    refraction.value = cs.getPropertyValue("--glass-lens").trim();
+    fontUi.value = (cs.getPropertyValue("--font-ui").split(",")[0] ?? "").replaceAll('"', "").trim();
 }
 
-// Table 演示数据
-type DemoRow = {id: string; name: string; status: string; size: number};
-const tableRows: DemoRow[] = [
-    {id: "1", name: "chapter-01.md", status: "synced", size: 12},
-    {id: "2", name: "chapter-02.md", status: "draft", size: 8},
-    {id: "3", name: "outline.md", status: "conflict", size: 3},
+onMounted(() => {
+    void nextTick(refreshReadout);
+});
+watch([skin.current, theme.current], () => {
+    void nextTick(refreshReadout);
+});
+
+// ── 演示状态 ────────────────────────────────────────────────────────────────
+const activeTab = ref("outline");
+const viewMode = ref("write");
+const chapter = ref("第 12 章 · 灰烬之前");
+const summary = ref("裴照在旧档案馆找到母亲留下的第二封信，信里提到「灯塔」不是地名。");
+const wordGoal = ref("2400");
+const invalidGoal = ref("0");
+const autosave = ref(true);
+const publish = ref(false);
+const activeChapterId = ref("c12");
+
+const chapters = [
+    {id: "c10", label: "第 10 章 · 潮线", state: "done"},
+    {id: "c11", label: "第 11 章 · 无人接听", state: "done"},
+    {id: "c12", label: "第 12 章 · 灰烬之前", state: "writing"},
+    {id: "c13", label: "第 13 章 · 未命名", state: "empty"},
 ];
-const tableColumns: TableColumn<DemoRow>[] = [
-    {key: "name", label: "文件"},
-    {key: "status", label: "状态", width: "110px"},
-    {key: "size", label: "KB", width: "70px", align: "right"},
+
+const tabs = [
+    {value: "outline", label: "大纲"},
+    {value: "notes", label: "笔记"},
+    {value: "history", label: "版本"},
 ];
-const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warning", conflict: "danger"};
+
+const rows = [
+    {name: "chapter-12.md", status: "写作中", tone: "warning", words: "1,842", time: "3 分钟前"},
+    {name: "chapter-11.md", status: "已同步", tone: "success", words: "2,610", time: "昨天"},
+    {name: "outline.md", status: "有冲突", tone: "danger", words: "764", time: "2 天前"},
+];
+
+const badges = [
+    {tone: "neutral", label: "草稿"},
+    {tone: "accent", label: "当前"},
+    {tone: "success", label: "已同步"},
+    {tone: "warning", label: "待审"},
+    {tone: "danger", label: "冲突"},
+    {tone: "info", label: "运行中"},
+];
 </script>
 
 <template>
-    <main class="min-h-screen bg-[var(--bg-main)] p-6 text-[var(--text-main)]">
-        <section class="mx-auto max-w-5xl space-y-6">
-            <header>
-                <h1 class="text-2xl font-semibold">nb-ui playground</h1>
-                <p class="mt-2 text-sm text-[var(--text-secondary)]">Shared controls for NeuroBook-derived Nuxt apps.</p>
-            </header>
-
-            <!-- 导航：Tabs + Pagination -->
-            <Panel class="space-y-4" padding="sm">
-                <Tabs v-model="activeTab" :items="tabItems" aria-label="演示分区" size="sm" />
-                <div class="flex items-center gap-3">
-                    <Pagination v-model:page="page" :page-count="9" />
-                    <span class="text-xs text-[var(--text-muted)]">第 {{ page }} / 9 页</span>
+    <main class="sc-root min-h-full px-4 py-6">
+        <div class="mx-auto flex max-w-6xl flex-col gap-8">
+            <!-- ── 当前风格说明 ──────────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <div class="flex flex-wrap items-baseline gap-3">
+                    <h1 class="sc-display">{{ skin.skinMeta[skin.current.value].label }}</h1>
+                    <span class="sc-secondary">{{ skin.skinMeta[skin.current.value].tagline }}</span>
+                    <span class="sc-muted">· 主题 {{ theme.themeMeta[theme.current.value].label }}</span>
                 </div>
-            </Panel>
+                <p class="sc-secondary max-w-3xl">{{ skin.skinMeta[skin.current.value].note }}</p>
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <Panel class="space-y-4" padding="sm">
-                    <h2 class="text-base font-medium">Controls</h2>
-                    <SegmentedControl v-model="mode" :options="[
-                        {label: '源码', value: 'source', iconClass: 'i-lucide-code-2'},
-                        {label: '预览', value: 'preview', count: 2},
-                        {label: '警告', value: 'warning', tone: 'warning'},
-                    ]" />
-                    <SwitchField v-model="enabled" label="启用功能" description="继承 llmlint 的轻量开关样式。" />
-                    <Dropdown :items="menuItems" @select="notification.info(`选择了 ${$event}`)">
-                        <button class="h-9 w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-input)] px-3 text-left text-sm">打开菜单（方向键可导航）</button>
-                    </Dropdown>
-                    <div class="flex items-center gap-2">
-                        <IconButton title="通知" variant="accent" @click="notification.success('操作成功', {title: '通知'})">
-                            <span class="i-lucide-bell h-4 w-4"></span>
-                        </IconButton>
-                        <IconButton title="删除" variant="danger">
-                            <span class="i-lucide-trash-2 h-4 w-4"></span>
-                        </IconButton>
-                        <Tooltip text="hover 延迟显示 / focus 即时显示">
-                            <IconButton title="帮助"><span class="i-lucide-circle-help h-4 w-4"></span></IconButton>
-                        </Tooltip>
-                    </div>
-                </Panel>
-
-                <Panel class="space-y-4" padding="sm">
-                    <h2 class="text-base font-medium">Form / Dialog</h2>
-                    <FormField label="名称">
-                        <FormInput v-model="name" />
-                    </FormField>
-                    <FormField label="框架（Combobox，↑↓/Enter/Esc）">
-                        <Combobox v-model="framework" :options="['Vue', 'React', 'Svelte', 'Solid', 'Nuxt']" placeholder="搜索…" />
-                    </FormField>
-                    <FormField label="标签（TagInput，Enter/逗号添加）">
-                        <TagInput v-model="tags" placeholder="输入后回车" />
-                    </FormField>
-                    <FormField label="数量">
-                        <FormNumberInput v-model="count" :min="0" />
-                    </FormField>
-                    <FormCheckbox v-model="enabled" label="保留启用状态" />
-                    <div class="flex gap-2">
-                        <Button @click="dialogOpen = true">打开 Dialog</Button>
-                        <Button variant="secondary" @click="windowOpen = true">打开浮动窗口</Button>
-                    </div>
-                </Panel>
-            </div>
-
-            <!-- 展示原语 -->
-            <Panel class="space-y-4" padding="sm">
-                <h2 class="text-base font-medium">Display</h2>
                 <div class="flex flex-wrap items-center gap-2">
-                    <Badge>默认</Badge>
-                    <Badge tone="accent">进行中</Badge>
-                    <Badge tone="success" dot>在线</Badge>
-                    <Badge tone="warning" variant="outline">待审核</Badge>
-                    <Badge tone="danger" variant="solid">冲突</Badge>
-                    <Spinner show-label />
+                    <span v-for="item in readout" :key="item.label" class="sc-kbd">
+                        {{ item.label }} {{ item.value }}
+                    </span>
+                    <span class="sc-kbd">字体 {{ fontUi }}</span>
+                    <span class="sc-kbd">玻璃 {{ surfaceBlur === "none" ? "无" : surfaceBlur }}</span>
+                    <span class="sc-kbd">边缘折射 {{ refraction === "none" ? "无" : "有" }}</span>
+                    <span class="sc-kbd">控件渐变 {{ surfaceRaise === "none" ? "无" : "有" }}</span>
+                    <span class="sc-kbd">控件阴影 {{ elevationRaised === "none" ? "无" : "有" }}</span>
                 </div>
-                <div class="flex items-center gap-3">
-                    <Skeleton shape="circle" />
-                    <div class="flex-1 space-y-2">
-                        <Skeleton width="40%" />
-                        <Skeleton width="70%" />
+            </section>
+
+            <!-- ── ① 真实界面切片：这才是判断风格的主要依据 ───────────────────── -->
+            <section class="flex flex-col gap-3">
+                <h2 class="sc-title sc-secondary">① 界面切片 · 写作工作台</h2>
+
+                <!--
+                    窗口构造刻意照着真实 macOS 窗口来：工具栏和侧栏是导航层（玻璃，透出窗体底纹），
+                    内容区是内容层（实心）。玻璃风格之外这些类是惰性的，看起来和原来一样。
+                -->
+                <div class="sc-window">
+                    <div class="sc-toolbar sc-glass">
+                        <div class="sc-seg" role="group">
+                            <button
+                                v-for="m in [
+                                    {v: 'write', l: '写作'},
+                                    {v: 'plot', l: '剧情'},
+                                    {v: 'review', l: '审阅'},
+                                ]"
+                                :key="m.v"
+                                type="button"
+                                class="sc-seg__item"
+                                :aria-pressed="viewMode === m.v"
+                                @click="viewMode = m.v"
+                            >
+                                {{ m.l }}
+                            </button>
+                        </div>
+
+                        <div class="sc-secondary flex items-center gap-2">
+                            <span class="i-lucide-file-text h-4 w-4"></span>
+                            <span>{{ chapter }}</span>
+                            <span class="sc-badge sc-badge--warning"><span class="sc-dot"></span>未保存</span>
+                        </div>
+
+                        <div class="ml-auto flex items-center gap-1">
+                            <button class="sc-icon-btn" title="搜索"><span class="i-lucide-search h-4 w-4"></span></button>
+                            <button class="sc-icon-btn" title="历史"><span class="i-lucide-history h-4 w-4"></span></button>
+                            <button class="sc-icon-btn" title="设置"><span class="i-lucide-settings h-4 w-4"></span></button>
+                            <button class="sc-btn sc-btn--primary sc-btn--sm">
+                                <span class="i-lucide-sparkles h-4 w-4"></span>续写
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-0 md:grid-cols-[220px_1fr_260px]">
+                        <!-- 章节列表 -->
+                        <div class="sc-sidebar sc-glass p-4" style="border-right: var(--border-w) solid var(--divider)">
+                            <div class="sc-muted mb-3">章节</div>
+                            <div class="sc-list">
+                                <div
+                                    v-for="c in chapters"
+                                    :key="c.id"
+                                    class="sc-list__item"
+                                    :aria-current="activeChapterId === c.id"
+                                    @click="activeChapterId = c.id"
+                                >
+                                    <span
+                                        class="h-4 w-4 shrink-0"
+                                        :class="c.state === 'empty' ? 'i-lucide-file-plus' : 'i-lucide-file-text'"
+                                    ></span>
+                                    <span class="truncate">{{ c.label }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 属性表单 -->
+                        <div class="sc-content sc-panel__body">
+                            <div class="sc-tabs">
+                                <button
+                                    v-for="t in tabs"
+                                    :key="t.value"
+                                    type="button"
+                                    class="sc-tab"
+                                    :aria-selected="activeTab === t.value"
+                                    @click="activeTab = t.value"
+                                >
+                                    {{ t.label }}
+                                </button>
+                            </div>
+
+                            <div class="sc-field">
+                                <label class="sc-label" for="f-title">标题</label>
+                                <input id="f-title" v-model="chapter" class="sc-input" />
+                            </div>
+
+                            <div class="sc-field">
+                                <label class="sc-label" for="f-sum">一句话梗概</label>
+                                <textarea id="f-sum" v-model="summary" class="sc-textarea"></textarea>
+                                <span class="sc-hint">用于生成续写提示，建议不超过两行。</span>
+                            </div>
+
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="sc-field">
+                                    <label class="sc-label" for="f-goal">字数目标</label>
+                                    <input id="f-goal" v-model="wordGoal" class="sc-input" />
+                                </div>
+                                <div class="sc-field">
+                                    <label class="sc-label" for="f-bad">字数目标（错误态）</label>
+                                    <input id="f-bad" v-model="invalidGoal" class="sc-input sc-input--invalid" />
+                                    <span class="sc-error">目标必须大于 0。</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-6">
+                                <div class="sc-switch" role="switch" :aria-checked="autosave" @click="autosave = !autosave">
+                                    <span class="sc-switch__track"><span class="sc-switch__thumb"></span></span>
+                                    <span>自动保存</span>
+                                </div>
+                                <div class="sc-switch" role="switch" :aria-checked="publish" @click="publish = !publish">
+                                    <span class="sc-switch__track"><span class="sc-switch__thumb"></span></span>
+                                    <span>发布到站点</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 状态面板 -->
+                        <div class="sc-sidebar sc-glass p-4" style="border-left: var(--border-w) solid var(--divider)">
+                            <div class="sc-muted mb-3">本章状态</div>
+                            <div class="flex flex-wrap gap-2">
+                                <span v-for="b in badges" :key="b.label" class="sc-badge" :class="`sc-badge--${b.tone}`">
+                                    <span class="sc-dot"></span>{{ b.label }}
+                                </span>
+                            </div>
+                            <hr class="sc-divider my-4" />
+                            <div class="sc-secondary flex flex-col gap-2">
+                                <div class="flex justify-between"><span>字数</span><span class="sc-mono">1,842</span></div>
+                                <div class="flex justify-between"><span>伏笔</span><span class="sc-mono">3 未回收</span></div>
+                                <div class="flex justify-between"><span>上次同步</span><span class="sc-mono">3 分钟前</span></div>
+                            </div>
+                            <hr class="sc-divider my-4" />
+                            <button class="sc-btn w-full"><span class="i-lucide-git-compare h-4 w-4"></span>对比上一版</button>
+                        </div>
                     </div>
                 </div>
-            </Panel>
+            </section>
 
-            <!-- 数据表 + 右键菜单演示 -->
-            <Panel padding="none">
-                <div class="border-b border-[var(--border-color)] px-4 py-3 text-sm text-[var(--text-secondary)]">在下方表格区域右键打开 ContextMenu（含子菜单 / 危险项）</div>
-                <div @contextmenu.prevent="openContextMenu">
-                    <Table :columns="tableColumns" :rows="tableRows" row-key="id">
-                        <template #cell-status="{value}">
-                            <Badge :tone="statusTone[String(value)] ?? 'neutral'" size="sm" dot>{{ value }}</Badge>
-                        </template>
-                    </Table>
+            <!-- ── ② 元素对照 ────────────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <h2 class="sc-title sc-secondary">② 元素对照</h2>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div class="sc-panel">
+                        <div class="sc-panel__head"><span class="sc-title">按钮</span></div>
+                        <div class="sc-panel__body">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button class="sc-btn sc-btn--primary">主操作</button>
+                                <button class="sc-btn">次操作</button>
+                                <button class="sc-btn sc-btn--ghost">幽灵</button>
+                                <button class="sc-btn sc-btn--danger">删除</button>
+                                <button class="sc-btn" disabled>禁用</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button class="sc-btn sc-btn--sm">小</button>
+                                <button class="sc-btn">中</button>
+                                <button class="sc-btn sc-btn--lg">大</button>
+                                <button class="sc-icon-btn"><span class="i-lucide-plus h-4 w-4"></span></button>
+                                <span class="sc-muted">Tab 聚焦看焦点环</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sc-panel">
+                        <div class="sc-panel__head"><span class="sc-title">输入与选择</span></div>
+                        <div class="sc-panel__body">
+                            <input class="sc-input" placeholder="常态 · placeholder" />
+                            <select class="sc-select">
+                                <option>下拉选择</option>
+                                <option>第二项</option>
+                            </select>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="sc-kbd">⌘</span><span class="sc-kbd">K</span>
+                                <span class="sc-muted">键帽借用控件描边与凹凸配方</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="sc-tooltip">提示气泡</span>
+                                <span class="sc-muted">浮层用 --elevation-popover</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </Panel>
+            </section>
 
-            <Panel padding="none">
-                <EmptyState icon-class="i-lucide-search-x" title="没有匹配的结果" description="EmptyState 常与 Table 空态搭配使用。" />
-            </Panel>
-        </section>
+            <!-- ── ③ 数据与浮层 ──────────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <h2 class="sc-title sc-secondary">③ 数据与浮层</h2>
+                <!--
+                    菜单刻意**压在表格上**：Liquid Glass 的折射只有在背后有细节时才看得出来，
+                    浮在平滑渐变上几乎为零。真实的菜单本来就是浮在内容之上的，这样摆也更诚实。
+                -->
+                <div class="relative grid gap-4 md:grid-cols-[1fr_320px]">
+                    <div class="sc-panel">
+                        <table class="sc-table">
+                            <thead>
+                                <tr><th>文件</th><th>状态</th><th>字数</th><th>更新</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="r in rows" :key="r.name">
+                                    <td class="sc-mono">{{ r.name }}</td>
+                                    <td><span class="sc-badge" :class="`sc-badge--${r.tone}`"><span class="sc-dot"></span>{{ r.status }}</span></td>
+                                    <td class="sc-mono">{{ r.words }}</td>
+                                    <td>{{ r.time }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-        <Dialog v-model="dialogOpen" title="组件库 Dialog" show-cancel>
-            <p>焦点会被困在对话框内（Tab 循环），Esc 关闭后归还给触发按钮，背景滚动被锁定。</p>
-            <FormField label="试试 Tab 循环" class="mt-3">
-                <FormInput model-value="" name="trap-demo" />
-            </FormField>
-        </Dialog>
+                    <div class="sc-popover sc-glass sc-glass--strong absolute left-[22%] top-8 z-10 w-56">
+                        <div class="sc-popover__item"><span class="i-lucide-copy h-4 w-4"></span>复制</div>
+                        <div class="sc-popover__item"><span class="i-lucide-download h-4 w-4"></span>导出</div>
+                        <div class="sc-popover__item" style="color: var(--status-danger)">
+                            <span class="i-lucide-trash-2 h-4 w-4"></span>删除
+                        </div>
+                    </div>
 
-        <DialogWindow v-model="windowOpen" title="非模态浮动窗口" :width="420">
-            <p>标题栏可拖动，页面其余部分保持可交互；窗口至少保留一角在视口内。</p>
-        </DialogWindow>
+                    <div class="sc-panel">
+                        <div class="sc-empty">
+                            <span class="i-lucide-search-x h-6 w-6"></span>
+                            <span class="sc-title">没有匹配的结果</span>
+                            <span class="sc-muted">空态用来看留白节奏是否成立</span>
+                        </div>
+                    </div>
+                </div>
 
-        <ContextMenu :visible="contextMenuVisible" :x="contextMenuX" :y="contextMenuY" :items="contextItems" @close="contextMenuVisible = false" />
+                <div class="sc-dialog sc-glass sc-glass--strong" style="max-width: 460px">
+                    <div class="sc-dialog__head">
+                        <span class="sc-title">放弃本次修改？</span>
+                        <button class="sc-icon-btn"><span class="i-lucide-x h-4 w-4"></span></button>
+                    </div>
+                    <div class="sc-dialog__body">未保存的段落会丢失，且无法恢复。</div>
+                    <div class="sc-dialog__foot">
+                        <button class="sc-btn">取消</button>
+                        <button class="sc-btn sc-btn--danger">放弃修改</button>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
 </template>

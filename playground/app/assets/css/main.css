@@ -12,6 +12,11 @@
 
 @import "tailwindcss";
 
+/* 风格层与对照页元素层。必须排在 tailwindcss 之后：两者都是无层 CSS，
+   而 Tailwind 的 utilities 在 @layer 里，无层的永远赢，正是想要的裁决顺序。 */
+@import "./skins.css";
+@import "./showcase.css";
+
 /* 与 src/tailwind.css 同款图标配置：类名对齐现有 i-lucide-* 写法 */
 @plugin "@iconify/tailwind4" {
     prefixes: lucide;
