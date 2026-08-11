@@ -2,132 +2,18 @@ import {mount} from "@vue/test-utils";
 import {describe, expect, it} from "vitest";
 import {defineComponent, h, ref} from "vue";
 import type {Component} from "vue";
+import {runTimePickerContract} from "../../testing/time-picker-contract-suite";
 import {NB_THEME_COMPONENTS, useThemeComponent} from "../../theme/component-registry";
 import TimePicker from "./TimePicker.vue";
 import TimePickerDefault from "./TimePickerDefault.vue";
 import {clampMinutes, formatMinutes, parseTimeToMinutes, timeOptions} from "./time-picker-contract";
 
-/**
- * 时间选择器契约 v1 的一致性测试。
- *
- * **一份用例跑每一个实现**——这就是将来主题作者的自证手段：把自己的实现塞进
- * IMPLEMENTATIONS，全绿才算真的实现了 `time-picker@1`。
- *
- * 用例只从两个地方下手：`role="combobox"`（a11y 契约的一部分）与 v-model。
- * **不断言任何标签、class 或 DOM 层级**——Radix Themes 的直接反例是公开 props 一个没改、
- * 内部 HTML 重构照样破坏了依赖它的覆盖。
+/*
+ * 库默认实现跑的是与主题实现**完全同一份**契约用例（套件在 src/testing/）。
+ * macOS 滚轮那份在 themes/macos/components/time-picker-wheel.test.ts 里跑同一个函数——
+ * 依赖方向是主题依赖库，所以套件放在库里，由主题来调用。
  */
-const IMPLEMENTATIONS: {name: string; component: Component}[] = [
-    {name: "default", component: TimePickerDefault},
-    // 批 5 起：{name: "macos-wheel", component: TimePickerWheel}
-];
-
-/** 契约只保证触发器带 role="combobox"，所以测试也只认这一个入口 */
-function trigger(wrapper: ReturnType<typeof mount>) {
-    return wrapper.get('[role="combobox"]');
-}
-
-function emittedValues(wrapper: ReturnType<typeof mount>): (string | undefined)[] {
-    return (wrapper.emitted("update:modelValue") ?? []).map((args) => (args as [string | undefined])[0]);
-}
-
-function lastValue(wrapper: ReturnType<typeof mount>): string | undefined {
-    const values = emittedValues(wrapper);
-    return values.at(-1);
-}
-
-describe.each(IMPLEMENTATIONS)("time-picker@1 contract: $name", ({component}) => {
-    it("adjusts by step on ArrowDown / ArrowUp", async () => {
-        const wrapper = mount(component, {props: {modelValue: "09:00", step: 15}});
-
-        await trigger(wrapper).trigger("keydown", {key: "ArrowDown"});
-        expect(lastValue(wrapper)).toBe("09:15");
-
-        await wrapper.setProps({modelValue: "09:15"});
-        await trigger(wrapper).trigger("keydown", {key: "ArrowUp"});
-        expect(lastValue(wrapper)).toBe("09:00");
-    });
-
-    it("starts from min when there is no value yet", async () => {
-        // 从 00:00 起步会让「营业时间 09:00 开始」这类场景第一下就落在范围外
-        const wrapper = mount(component, {props: {modelValue: undefined, min: "09:00", step: 30}});
-
-        await trigger(wrapper).trigger("keydown", {key: "ArrowDown"});
-
-        expect(lastValue(wrapper)).toBe("09:00");
-    });
-
-    it("clamps to min and max", async () => {
-        const low = mount(component, {props: {modelValue: "09:00", min: "09:00", max: "17:00", step: 30}});
-        await trigger(low).trigger("keydown", {key: "ArrowUp"});
-        expect(lastValue(low)).toBe("09:00");
-
-        const high = mount(component, {props: {modelValue: "17:00", min: "09:00", max: "17:00", step: 30}});
-        await trigger(high).trigger("keydown", {key: "ArrowDown"});
-        expect(lastValue(high)).toBe("17:00");
-    });
-
-    it("ignores keyboard input while disabled", async () => {
-        const wrapper = mount(component, {props: {modelValue: "09:00", disabled: true}});
-
-        await trigger(wrapper).trigger("keydown", {key: "ArrowDown"});
-        await trigger(wrapper).trigger("keydown", {key: "Enter"});
-
-        expect(wrapper.emitted("update:modelValue")).toBeUndefined();
-    });
-
-    it("opens on Enter and reports it through aria-expanded", async () => {
-        const wrapper = mount(component, {props: {modelValue: "09:00"}, attachTo: document.body});
-
-        expect(trigger(wrapper).attributes("aria-expanded")).toBe("false");
-        await trigger(wrapper).trigger("keydown", {key: "Enter"});
-        expect(trigger(wrapper).attributes("aria-expanded")).toBe("true");
-
-        wrapper.unmount();
-    });
-
-    it("rolls back to the value at focus time on Escape", async () => {
-        const wrapper = mount(component, {props: {modelValue: "09:00", step: 30}, attachTo: document.body});
-
-        await trigger(wrapper).trigger("focus");
-        await trigger(wrapper).trigger("keydown", {key: "ArrowDown"});
-        await wrapper.setProps({modelValue: "09:30"});
-        await trigger(wrapper).trigger("keydown", {key: "ArrowDown"});
-        await wrapper.setProps({modelValue: "10:00"});
-
-        await trigger(wrapper).trigger("keydown", {key: "Escape"});
-
-        expect(lastValue(wrapper)).toBe("09:00");
-        wrapper.unmount();
-    });
-
-    it("returns focus to the trigger after closing", async () => {
-        // 关闭后不还焦点，键盘用户会掉回文档开头
-        const wrapper = mount(component, {props: {modelValue: "09:00"}, attachTo: document.body});
-
-        await trigger(wrapper).trigger("keydown", {key: "Enter"});
-        await trigger(wrapper).trigger("keydown", {key: "Enter"});
-        await new Promise((resolve) => setTimeout(resolve, 0));
-
-        expect(document.activeElement).toBe(trigger(wrapper).element);
-        wrapper.unmount();
-    });
-
-    it("does not swallow Tab", async () => {
-        const wrapper = mount(component, {props: {modelValue: "09:00"}});
-        const event = new KeyboardEvent("keydown", {key: "Tab", cancelable: true, bubbles: true});
-
-        trigger(wrapper).element.dispatchEvent(event);
-
-        expect(event.defaultPrevented).toBe(false);
-    });
-
-    it("exposes aria-controls pointing at the popup it announces", () => {
-        const wrapper = mount(component, {props: {modelValue: "09:00"}});
-
-        expect(trigger(wrapper).attributes("aria-controls")).toBeTruthy();
-    });
-});
+runTimePickerContract("default", TimePickerDefault);
 
 describe("time-picker arithmetic", () => {
     it("parses only zero-padded HH:mm", () => {
@@ -180,7 +66,7 @@ describe("theme component override", () => {
         expect(wrapper.find('[data-nb-time-picker="default"]').exists()).toBe(false);
     });
 
-    it("falls back per component, not per theme", async () => {
+    it("falls back per component, not per theme", () => {
         // 主题覆盖了别的组件不影响这一个：解析是按 key 逐个做的
         const wrapper = mount(TimePicker, {
             props: {modelValue: "09:00"},
@@ -214,6 +100,7 @@ describe("theme component override", () => {
 
         await wrapper.get('[role="combobox"]').trigger("keydown", {key: "ArrowDown"});
 
-        expect(lastValue(wrapper)).toBe("09:15");
+        const emitted = (wrapper.emitted("update:modelValue") ?? []).map((args) => (args as [string | undefined])[0]);
+        expect(emitted.at(-1)).toBe("09:15");
     });
 });

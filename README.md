@@ -198,3 +198,36 @@ export function useColorway() {
 It also writes `data-nb-appearance="light" | "dark"` on `<html>` alongside `color-scheme`, so themes
 can branch on light/dark in plain CSS — `color-scheme` itself is not selectable.
 
+
+## Themes
+
+A **theme** is the second axis, orthogonal to colourway: shape, density, decoration and role mapping.
+Colourway decides the colours; theme decides how tall a control is, how round it is, whether a surface
+carries a gradient, and which colourway variable each surface role resolves to. Any theme × any
+colourway is expected to work.
+
+A theme is a package — manifest, variable values, optionally its own colourways, static SVG assets,
+and optionally replacement implementations for whitelisted components:
+
+```ts
+import {installTheme, createThemeStore} from "@notnotype/nb-ui/theme";
+import {provideThemeComponents} from "@notnotype/nb-ui/theme";
+import editorial from "@notnotype/nb-ui/themes/editorial";
+import macos from "@notnotype/nb-ui/themes/macos";
+
+installTheme(editorial);   // install ≠ activate: install many, activate one
+installTheme(macos);
+
+const store = createThemeStore({storageKey: "my-app-theme", defaultId: "editorial"});
+provideThemeComponents(store.components);   // in the app root setup
+```
+
+Five themes ship with the library: `editorial` (default), `macos`, `quiet`, `terminal`, `aurora`.
+They all go through the same loader as a third-party theme — there is no privileged path.
+
+**Running with no theme installed is a supported state**, not a degraded one: the bare `:root`
+defaults in `src/tokens.css` apply, so the UI works, it just has no design character.
+
+Every loader check rejects with a readable reason rather than degrading silently, and the manifest is
+pure data so a marketplace can index a theme without executing it. To write one, see
+[docs/authoring-themes.md](docs/authoring-themes.md).

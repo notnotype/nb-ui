@@ -51,6 +51,8 @@ const invalidGoal = ref("0");
 const autosave = ref(true);
 const publish = ref(false);
 const activeChapterId = ref("c12");
+/** 组件覆盖探针的 v-model。契约里 modelValue 是 "HH:mm" 字符串，不是 Date */
+const reminderAt = ref<string | undefined>("09:30");
 
 const chapters = [
     {id: "c10", label: "第 10 章 · 潮线", state: "done"},
@@ -284,6 +286,29 @@ const badges = [
                                 <span class="sc-tooltip">提示气泡</span>
                                 <span class="sc-muted">浮层用 --elevation-popover</span>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!--
+                    组件覆盖的现场证据。这一块是**真的 nb-ui 组件**，不是 showcase 手写标记——
+                    页面其余部分之所以手写，是因为现有 28 个组件把刻度硬编码在模板里；
+                    TimePicker 是阶段 2 之后的写法，从第一天就消费 token，所以敢放在这里。
+
+                    切到 macOS 主题它会变成滚轮，其余四套是下拉列表。两者 v-model 与键盘完全一致，
+                    换的是实现不是契约——这是「主题能提供组件实现」这条能力唯一看得见的地方。
+                -->
+                <div class="sc-panel" data-nb-override-probe>
+                    <div class="sc-panel__head">
+                        <span class="sc-title">组件覆盖：时间选择器</span>
+                        <span class="sc-muted">macOS 主题下换成滚轮，其余主题用库默认的下拉列表</span>
+                    </div>
+                    <div class="sc-panel__body">
+                        <div class="flex flex-wrap items-start gap-4">
+                            <div style="width: 220px">
+                                <TimePicker v-model="reminderAt" :step="30" min="06:00" max="23:00" />
+                            </div>
+                            <span class="sc-muted">当前值 {{ reminderAt ?? "（未选）" }} · ↑↓ 调整、Enter 开合、Esc 回滚</span>
                         </div>
                     </div>
                 </div>
