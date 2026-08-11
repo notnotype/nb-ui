@@ -1,7 +1,14 @@
 import {describe, expect, it, vi} from "vitest";
 import {applyNbTheme} from "./apply-theme";
 import {NB_UI_THEME_HOST_CLASS, nbThemeVarKeys} from "./theme-contract";
-import {defaultDarkTheme, defaultLightTheme, nbThemePresetIds, nbThemePresetMeta, nbThemePresets} from "./presets";
+import {
+    defaultDarkTheme,
+    defaultLightTheme,
+    nbThemePresetIds,
+    nbThemePresetMeta,
+    nbThemePresets,
+    retiredThemeAliases,
+} from "./presets";
 import {createThemeStore} from "./theme-store";
 
 describe("nb-ui theme", () => {
@@ -35,6 +42,19 @@ describe("nb-ui theme", () => {
             expect(preset["--color-scheme"]).toBe(nbThemePresetMeta[id].appearance);
         }
     });
+
+    // 编辑室草案 §5.1 的新阵容：砍掉 5 套程序员生态主题后只剩这 5 套
+    it("ships exactly the editorial five-theme lineup", () => {
+        expect(nbThemePresetIds).toEqual(["sepia", "light", "dark", "midnight", "slate"]);
+    });
+
+    // 下线的 id 必须都有接替目标，否则等于静默回退默认主题
+    it("maps every retired theme id onto a live preset", () => {
+        for (const [retired, target] of Object.entries(retiredThemeAliases)) {
+            expect(nbThemePresetIds, `${retired} 的接替目标 ${target} 不存在`).toContain(target);
+            expect(nbThemePresetIds, `${retired} 仍在在售阵容里，不该出现在别名表`).not.toContain(retired);
+        }
+    });
 });
 
 describe("nb-ui theme store", () => {
@@ -42,26 +62,45 @@ describe("nb-ui theme store", () => {
         const store = createThemeStore({storageKey: "test-theme-a"});
 
         store.initTheme();
-        expect(store.current.value).toBe("dark");
-        expect(document.documentElement.style.getPropertyValue("--color-scheme")).toBe("dark");
+        expect(store.current.value).toBe("sepia");
+        expect(document.documentElement.style.getPropertyValue("--color-scheme")).toBe("light");
 
-        store.setTheme("light");
-        expect(store.current.value).toBe("light");
-        expect(localStorage.getItem("test-theme-a")).toBe("light");
-        expect(document.documentElement.style.colorScheme).toBe("light");
+        store.setTheme("dark");
+        expect(store.current.value).toBe("dark");
+        expect(localStorage.getItem("test-theme-a")).toBe("dark");
+        expect(document.documentElement.style.colorScheme).toBe("dark");
         localStorage.removeItem("test-theme-a");
     });
 
     it("restores the stored theme on init and rejects unknown ids", () => {
-        localStorage.setItem("test-theme-b", "dracula");
+        localStorage.setItem("test-theme-b", "midnight");
         const store = createThemeStore({storageKey: "test-theme-b"});
         store.initTheme();
-        expect(store.current.value).toBe("dracula");
+        expect(store.current.value).toBe("midnight");
 
         localStorage.setItem("test-theme-b", "not-a-theme");
         store.initTheme();
-        expect(store.current.value).toBe("dark");
+        expect(store.current.value).toBe("sepia");
         localStorage.removeItem("test-theme-b");
+    });
+
+    // 下线主题的老用户不该某天打开变成默认主题
+    it("migrates retired theme ids through the alias layer", () => {
+        const store = createThemeStore({storageKey: "test-theme-retired"});
+
+        localStorage.setItem("test-theme-retired", "dracula");
+        store.initTheme();
+        expect(store.current.value).toBe("slate");
+
+        localStorage.setItem("test-theme-retired", "monokai");
+        store.initTheme();
+        expect(store.current.value).toBe("midnight");
+
+        localStorage.setItem("test-theme-retired", "one-dark-pro");
+        store.initTheme();
+        expect(store.current.value).toBe("dark");
+
+        localStorage.removeItem("test-theme-retired");
     });
 
     it("keeps working when localStorage throws", () => {
@@ -81,6 +120,7 @@ describe("nb-ui theme store", () => {
             defaultId: "brand",
             themes: {brand: {"--color-scheme": "dark", "--bg-main": "#000"}},
             meta: {brand: {label: "Brand", appearance: "dark"}},
+            aliases: {},
         });
 
         expect(store.themeIds).toEqual(["brand"]);

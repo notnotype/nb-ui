@@ -6,8 +6,15 @@ Shared Vue/Nuxt UI primitives for NeuroBook-derived projects.
 
 ```bash
 bun install
-bun run dev
+bun run dev          # playground on :3004
+bun run build:css    # regenerate dist/nb-ui.css (commit the result)
+bun run test
+bun run typecheck
 ```
+
+`dist/nb-ui.css` is a committed build artifact: consumers install this package over `github:` / `link:`,
+where there is no publish step to build it for them. Rerun `build:css` and commit whenever component
+classes, icons, tokens, or `src/styles.css` change.
 
 ## Use from a sibling app
 
@@ -71,13 +78,17 @@ import {useNotification} from "@notnotype/nb-ui/composables";
 - `Dropdown` / `IconButton` / `SegmentedControl` / `SwitchField`：compact controls with stable ids and basic ARIA semantics. `DropdownItem` supports `separator: true` rows and `tone: "danger"`; the menu is fully keyboard navigable (arrows / Home / End / Esc).
 - `FormField` / `FormInput` / `FormNumberInput` / `FormSelect` / `FormTextarea` / `FormCheckbox` / `Combobox` / `TagInput`：form primitives with common HTML attributes. `FormField` provides generated input ids, `required`, `aria-describedby`, and `aria-invalid` to nested form inputs; inputs inside an errored field render a `--status-danger` border and danger focus glow automatically. `Combobox` supports full keyboard navigation (arrows / Home / End / Enter / Esc with `aria-activedescendant`).
 
-Icons used inside nb-ui components must be safelisted in the host app's UnoCSS config (linked package sources may not be scanned reliably). The canonical list is exported — do not hand-copy it:
+Icons used inside nb-ui components need no registration by the host app. nb-ui ships compiled CSS
+(`dist/nb-ui.css`, produced by `bun run build:css`) that already contains the icon rules and the mask
+shim, so the host works whether it uses Tailwind, UnoCSS, or no utility framework at all.
 
-```ts
-import {NB_UI_ICON_SAFELIST} from "@notnotype/nb-ui/uno";
+The one exception is icons **you** pass in: `iconClass` on `Badge` / `Dropdown` / `Tabs` /
+`SegmentedControl` / `ContextMenu` / `EmptyState` / `FileTree` takes an arbitrary class from your code,
+and generating that class is still your build's job.
 
-export default defineConfig({safelist: [...NB_UI_ICON_SAFELIST]});
-```
+> **Breaking change in 0.2.0-alpha.** The `@notnotype/nb-ui/uno` export and its `NB_UI_ICON_SAFELIST`
+> are gone. They were a UnoCSS-only contract; nb-ui now compiles its own CSS instead. Delete the
+> safelist import from your `uno.config.ts` — no replacement is needed.
 
 Shared style registries (register instead of copying values):
 
@@ -96,27 +107,33 @@ import {applyNbTheme, defaultDarkTheme} from "@notnotype/nb-ui/theme";
 applyNbTheme(document.body, defaultDarkTheme);
 ```
 
-Required public tokens:
+Required public tokens (33 — aligned with the NeuroBook main repo's variable table, minus its six
+editor/domain-specific ones, plus nb-ui's own `--shadow-panel` / `--overlay-bg`):
 
 ```text
 --color-scheme
 --bg-main
 --bg-panel
+--bg-sidebar
 --bg-subtle
---bg-hover
 --bg-input
+--bg-hover
 --text-main
 --text-secondary
 --text-muted
 --text-inverse
 --border-color
 --border-strong
+--border-accent
 --accent-main
 --accent-bg
 --accent-text
---status-success
---status-warning
---status-danger
+--status-info          --status-info-bg      --status-info-border
+--status-success       --status-success-bg   --status-success-border
+--status-warning       --status-warning-bg   --status-warning-border
+--status-danger        --status-danger-bg    --status-danger-border
+--shadow-color
+--selection-bg
 --shadow-panel
 --overlay-bg
 ```
@@ -126,10 +143,31 @@ Required public tokens:
 ```ts
 import {applyNbTheme, nbThemePresets, nbThemePresetIds, nbThemePresetMeta, NB_DEFAULT_PRESET_ID} from "@notnotype/nb-ui/theme";
 
-applyNbTheme(document.body, nbThemePresets["tokyo-night"]);
+applyNbTheme(document.body, nbThemePresets.midnight);
 ```
 
-Preset ids: `dark` (default) / `light` / `catppuccin` / `dracula` / `tokyo-night`. Products can extend the theme with extra `--*` variables, but nb-ui components only depend on the listed public tokens.
+Preset ids: `sepia` (default) / `light` / `dark` / `midnight` / `slate`. Products can extend the theme with extra `--*` variables, but nb-ui components only depend on the listed public tokens.
+
+> **Breaking change in 0.2.0-alpha.** The preset lineup was replaced. `catppuccin` / `dracula` /
+> `monokai` / `one-dark-pro` / `tokyo-night` are retired, and the default changed from `dark` to
+> `sepia`. Stored ids are migrated automatically by `createThemeStore` via `retiredThemeAliases`
+> (`dracula` / `tokyo-night` / `catppuccin` → `slate`, `monokai` → `midnight`, `one-dark-pro` → `dark`),
+> so users keep a comparable theme instead of silently landing on the default. If you pass a custom
+> `themes` table, pass your own `aliases` map too.
+
+## Design tokens
+
+Beyond colour, nb-ui ships five groups of theme-independent tokens (typography, spacing, radius,
+elevation, motion). Values live in `src/tokens.css`; the registry is exported for reference:
+
+```ts
+import {nbDesignTokens, nbTypographyTokens, nbRadiusTokens} from "@notnotype/nb-ui/theme";
+```
+
+Two things to know if you also use Tailwind: nb-ui sets `--text-sm` to 13px and `--text-lg` to 16px
+(a deliberate control-surface type scale), which changes what the `text-sm` / `text-lg` utilities mean
+in your app; and `--elevation-popover` / `--elevation-dialog` are derived from the themed
+`--shadow-color`, so never hard-code an rgba shadow.
 
 For the full theme session (apply + localStorage persistence + startup restore), use `createThemeStore` instead of re-implementing it per app:
 

@@ -46,12 +46,12 @@ function isSelected(option: SegmentedControlOption): boolean {
 function buttonClass(option: SegmentedControlOption): string {
     if (isSelected(option)) {
         if (optionTone(option) === "warning") {
-            return "bg-[var(--bg-panel)] text-[var(--status-warning)] shadow-sm";
+            return "bg-[var(--bg-panel)] text-[var(--status-warning)] shadow-xs";
         }
         if (optionTone(option) === "accent") {
-            return "bg-[var(--bg-panel)] text-[var(--accent-main)] shadow-sm";
+            return "bg-[var(--bg-panel)] text-[var(--accent-main)] shadow-xs";
         }
-        return "bg-[var(--bg-panel)] text-[var(--text-main)] shadow-sm";
+        return "bg-[var(--bg-panel)] text-[var(--text-main)] shadow-xs";
     }
     return "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]";
 }

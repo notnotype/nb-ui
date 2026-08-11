@@ -1,30 +1,51 @@
 import type {NbThemeVars} from "./theme-contract";
 
 /**
- * nb-ui 内置主题预设。
+ * nb-ui 内置主题预设（编辑室草案 §5 的新 5 套阵容）。
  *
  * 全部基于变量契约（NbThemeVars）定义，消费方 applyNbTheme 后所有组件自动换肤。
- * 色值取自 NeuroBook 的主题体系，映射到 nb-ui 契约键。
- * 说明：dracula / tokyo-night 的 `--text-secondary` 在 NeuroBook 里是高饱和强调色（紫/绿），
- * 这里中和为中性色，保证高文本密度页面里次要文本可读。
+ *
+ * - `sepia` / `light` / `dark` 的色值取自 NeuroBook 主仓 `app/utils/theme/theme-tokens.ts`，
+ *   逐字对齐，主仓那份是事实源；这里只去掉 6 个领域专用变量，并补上 nb-ui 自有的三个。
+ * - `midnight` / `slate` 是新主题，草案只给了定位没给色值，这是第一版（Task 146 D13），
+ *   待 playground 逐套切过后按观感调整。
+ * - 已下线：`catppuccin` / `dracula` / `monokai` / `one-dark-pro` / `tokyo-night`。
+ *   旧 id 由 retiredThemeAliases 承接，不会静默回落到默认主题。
+ *
+ * 暗色的隐喻是「夜里的书桌」，不是「把纸调黑」，也不是高饱和紫粉。
  */
-export type NbThemePresetId = "dark" | "light" | "catppuccin" | "dracula" | "tokyo-night";
+export type NbThemePresetId = "sepia" | "light" | "dark" | "midnight" | "slate";
 export type ThemeAppearance = "light" | "dark";
 
 /** 预设元信息：展示名与明暗归属。 */
 export const nbThemePresetMeta: Record<NbThemePresetId, {label: string; appearance: ThemeAppearance}> = {
-    dark: {label: "Default Dark", appearance: "dark"},
+    sepia: {label: "Sepia Paper", appearance: "light"},
     light: {label: "Light Editorial", appearance: "light"},
-    catppuccin: {label: "Catppuccin", appearance: "dark"},
-    dracula: {label: "Dracula", appearance: "dark"},
-    "tokyo-night": {label: "Tokyo Night", appearance: "dark"},
+    dark: {label: "Default Dark", appearance: "dark"},
+    midnight: {label: "Deep Ink", appearance: "dark"},
+    slate: {label: "Cold Stone", appearance: "dark"},
 };
 
 /** 预设 id 列表（用于切换器遍历）。 */
 export const nbThemePresetIds = Object.keys(nbThemePresetMeta) as NbThemePresetId[];
 
-/** 默认预设。 */
-export const NB_DEFAULT_PRESET_ID: NbThemePresetId = "dark";
+/** 默认预设。与主仓口径一致：默认主题是 sepia。 */
+export const NB_DEFAULT_PRESET_ID: NbThemePresetId = "sepia";
+
+/**
+ * 已下线主题 id 的迁移映射。
+ *
+ * 只作用于**读取旧配置**（localStorage / 持久化设置），不出现在主题选择器里。
+ * 没有这一层的话，themeStore 对未知 id 静默回退默认主题——原本用 Dracula 的人某天
+ * 打开会变成米黄纸，且没有任何提示。映射口径与编辑室草案 §5.2 一致。
+ */
+export const retiredThemeAliases: Record<string, NbThemePresetId> = {
+    dracula: "slate",
+    "tokyo-night": "slate",
+    catppuccin: "slate",
+    monokai: "midnight",
+    "one-dark-pro": "dark",
+};
 
 // 面板浮层阴影：按明暗分档，深色更重、浅色更柔
 const DARK_SHADOW = "0 1px 2px rgba(0, 0, 0, 0.45), 0 20px 48px rgba(0, 0, 0, 0.55)";
@@ -35,120 +56,190 @@ const LIGHT_OVERLAY = "rgba(15, 23, 42, 0.35)";
 
 /** 预设变量表：唯一色值来源。 */
 export const nbThemePresets: Record<NbThemePresetId, NbThemeVars> = {
-    dark: {
-        "--color-scheme": "dark",
-        "--bg-main": "#18181b",
-        "--bg-panel": "#252529",
-        "--bg-subtle": "color-mix(in srgb, #1e1e22 78%, #252529)",
-        "--bg-hover": "#313137",
-        "--bg-input": "#121214",
-        "--text-main": "#fafafa",
-        "--text-secondary": "#d4d4d8",
-        "--text-muted": "#a1a1aa",
-        "--text-inverse": "#0b0b0d",
-        "--border-color": "#3f3f46",
-        "--border-strong": "#4e4e54",
-        "--accent-main": "#f59e0b",
-        "--accent-bg": "rgba(245, 158, 11, 0.15)",
-        "--accent-text": "#fbbd23",
-        "--status-success": "#22c55e",
-        "--status-warning": "#f59e0b",
-        "--status-danger": "#fb7185",
-        "--shadow-panel": DARK_SHADOW,
-        "--overlay-bg": DARK_OVERLAY,
-        "--selection-bg": "rgba(245, 158, 11, 0.34)",
+    sepia: {
+        "--color-scheme": "light",
+        "--bg-main": "#f4ecd8",
+        "--bg-panel": "#fdf6e3",
+        "--bg-sidebar": "#ebe0c8",
+        "--bg-subtle": "color-mix(in srgb, #ebe0c8 78%, #fdf6e3)",
+        "--bg-input": "#ebe0c8",
+        "--bg-hover": "#e3d5b8",
+        "--text-main": "#433422",
+        "--text-secondary": "#786450",
+        "--text-muted": "#b8a896",
+        "--text-inverse": "#ffffff",
+        "--border-color": "#d6c7a9",
+        "--border-strong": "#cfbc96",
+        "--border-accent": "color-mix(in srgb, #d97743 46%, #d6c7a9)",
+        "--accent-main": "#d97743",
+        "--accent-bg": "rgba(217, 119, 67, 0.15)",
+        "--accent-text": "#b85a2a",
+        "--status-info": "#4f6f73",
+        "--status-info-bg": "rgba(79, 111, 115, 0.14)",
+        "--status-info-border": "rgba(79, 111, 115, 0.35)",
+        "--status-success": "#6f7f35",
+        "--status-success-bg": "rgba(111, 127, 53, 0.16)",
+        "--status-success-border": "rgba(111, 127, 53, 0.38)",
+        "--status-warning": "#b86b00",
+        "--status-warning-bg": "rgba(184, 107, 0, 0.15)",
+        "--status-warning-border": "rgba(184, 107, 0, 0.34)",
+        "--status-danger": "#a34d3f",
+        "--status-danger-bg": "rgba(163, 77, 63, 0.13)",
+        "--status-danger-border": "rgba(163, 77, 63, 0.34)",
+        "--shadow-color": "#0f172a",
+        "--selection-bg": "rgba(217, 119, 67, 0.28)",
+        "--shadow-panel": LIGHT_SHADOW,
+        "--overlay-bg": LIGHT_OVERLAY,
     },
     light: {
         "--color-scheme": "light",
         "--bg-main": "#f6f8fa",
         "--bg-panel": "#ffffff",
+        "--bg-sidebar": "#f0f2f5",
         "--bg-subtle": "color-mix(in srgb, #f0f2f5 78%, #ffffff)",
-        "--bg-hover": "#e6e8ec",
         "--bg-input": "#f3f4f6",
+        "--bg-hover": "#e6e8ec",
         "--text-main": "#111827",
         "--text-secondary": "#4b5563",
         "--text-muted": "#9ca3af",
         "--text-inverse": "#ffffff",
         "--border-color": "#e5e7eb",
         "--border-strong": "#d1d5db",
+        "--border-accent": "color-mix(in srgb, #3b82f6 46%, #e5e7eb)",
         "--accent-main": "#3b82f6",
         "--accent-bg": "rgba(59, 130, 246, 0.12)",
         "--accent-text": "#2563eb",
+        "--status-info": "#2563eb",
+        "--status-info-bg": "rgba(37, 99, 235, 0.12)",
+        "--status-info-border": "rgba(37, 99, 235, 0.28)",
         "--status-success": "#16a34a",
+        "--status-success-bg": "rgba(22, 163, 74, 0.12)",
+        "--status-success-border": "rgba(22, 163, 74, 0.28)",
         "--status-warning": "#b45309",
+        "--status-warning-bg": "rgba(180, 83, 9, 0.12)",
+        "--status-warning-border": "rgba(180, 83, 9, 0.30)",
         "--status-danger": "#dc2626",
+        "--status-danger-bg": "rgba(220, 38, 38, 0.10)",
+        "--status-danger-border": "rgba(220, 38, 38, 0.26)",
+        "--shadow-color": "#0f172a",
+        "--selection-bg": "rgba(59, 130, 246, 0.24)",
         "--shadow-panel": LIGHT_SHADOW,
         "--overlay-bg": LIGHT_OVERLAY,
-        "--selection-bg": "rgba(59, 130, 246, 0.24)",
     },
-    catppuccin: {
+    dark: {
         "--color-scheme": "dark",
-        "--bg-main": "#11111b",
-        "--bg-panel": "#1e1e2e",
-        "--bg-subtle": "color-mix(in srgb, #181825 78%, #1e1e2e)",
-        "--bg-hover": "#313244",
-        "--bg-input": "#11111b",
-        "--text-main": "#cdd6f4",
-        "--text-secondary": "#a6adc8",
-        "--text-muted": "#6c7086",
-        "--text-inverse": "#11111b",
-        "--border-color": "#3e3f56",
-        "--border-strong": "#45475a",
-        "--accent-main": "#b4befe",
-        "--accent-bg": "rgba(180, 190, 254, 0.15)",
-        "--accent-text": "#cba6f7",
-        "--status-success": "#a6e3a1",
-        "--status-warning": "#f9e2af",
-        "--status-danger": "#f38ba8",
+        "--bg-main": "#18181b",
+        "--bg-panel": "#252529",
+        "--bg-sidebar": "#1e1e22",
+        "--bg-subtle": "color-mix(in srgb, #1e1e22 78%, #252529)",
+        "--bg-input": "#121214",
+        "--bg-hover": "#313137",
+        "--text-main": "#fafafa",
+        "--text-secondary": "#d4d4d8",
+        "--text-muted": "#a1a1aa",
+        "--text-inverse": "#000000",
+        "--border-color": "#3f3f46",
+        "--border-strong": "#4e4e54",
+        "--border-accent": "color-mix(in srgb, #f59e0b 46%, #3f3f46)",
+        "--accent-main": "#f59e0b",
+        "--accent-bg": "rgba(245, 158, 11, 0.15)",
+        "--accent-text": "#fbbd23",
+        "--status-info": "#60a5fa",
+        "--status-info-bg": "rgba(96, 165, 250, 0.16)",
+        "--status-info-border": "rgba(96, 165, 250, 0.32)",
+        "--status-success": "#22c55e",
+        "--status-success-bg": "rgba(34, 197, 94, 0.14)",
+        "--status-success-border": "rgba(34, 197, 94, 0.30)",
+        "--status-warning": "#f59e0b",
+        "--status-warning-bg": "rgba(245, 158, 11, 0.15)",
+        "--status-warning-border": "rgba(245, 158, 11, 0.32)",
+        "--status-danger": "#fb7185",
+        "--status-danger-bg": "rgba(251, 113, 133, 0.14)",
+        "--status-danger-border": "rgba(251, 113, 133, 0.32)",
+        "--shadow-color": "#000000",
+        "--selection-bg": "rgba(245, 158, 11, 0.34)",
         "--shadow-panel": DARK_SHADOW,
         "--overlay-bg": DARK_OVERLAY,
-        "--selection-bg": "rgba(180, 190, 254, 0.34)",
     },
-    dracula: {
+    /*
+     * 深墨（midnight）：比 dark 更低亮度，为长时间夜间写作准备。
+     * 底色压到近黑，文字用暖白而非纯白以降低眩光，强调色从 dark 的琥珀降饱和为黄铜，
+     * 状态色统一降饱和，避免在低亮度底上刺眼。第一版取值，待观感确认（D13）。
+     */
+    midnight: {
         "--color-scheme": "dark",
-        "--bg-main": "#1e1f29",
-        "--bg-panel": "#282a36",
-        "--bg-subtle": "color-mix(in srgb, #21222c 78%, #282a36)",
-        "--bg-hover": "#343746",
-        "--bg-input": "#191a21",
-        "--text-main": "#f8f8f2",
-        "--text-secondary": "#b9bcd6",
-        "--text-muted": "#6272a4",
-        "--text-inverse": "#282a36",
-        "--border-color": "#50536c",
-        "--border-strong": "#6272a4",
-        "--accent-main": "#ff79c6",
-        "--accent-bg": "rgba(255, 121, 198, 0.15)",
-        "--accent-text": "#50fa7b",
-        "--status-success": "#50fa7b",
-        "--status-warning": "#f1fa8c",
-        "--status-danger": "#ff5555",
+        "--bg-main": "#0d0d10",
+        "--bg-panel": "#141418",
+        "--bg-sidebar": "#101014",
+        "--bg-subtle": "color-mix(in srgb, #101014 78%, #141418)",
+        "--bg-input": "#08080a",
+        "--bg-hover": "#1e1e24",
+        "--text-main": "#e8e6e3",
+        "--text-secondary": "#b4b1ac",
+        "--text-muted": "#7a7873",
+        "--text-inverse": "#0d0d10",
+        "--border-color": "#2a2a31",
+        "--border-strong": "#3a3a43",
+        "--border-accent": "color-mix(in srgb, #c89a5b 46%, #2a2a31)",
+        "--accent-main": "#c89a5b",
+        "--accent-bg": "rgba(200, 154, 91, 0.15)",
+        "--accent-text": "#dbb078",
+        "--status-info": "#7fa6c9",
+        "--status-info-bg": "rgba(127, 166, 201, 0.14)",
+        "--status-info-border": "rgba(127, 166, 201, 0.30)",
+        "--status-success": "#7fa87a",
+        "--status-success-bg": "rgba(127, 168, 122, 0.14)",
+        "--status-success-border": "rgba(127, 168, 122, 0.30)",
+        "--status-warning": "#c89a5b",
+        "--status-warning-bg": "rgba(200, 154, 91, 0.15)",
+        "--status-warning-border": "rgba(200, 154, 91, 0.32)",
+        "--status-danger": "#c97b76",
+        "--status-danger-bg": "rgba(201, 123, 118, 0.14)",
+        "--status-danger-border": "rgba(201, 123, 118, 0.32)",
+        "--shadow-color": "#000000",
+        "--selection-bg": "rgba(200, 154, 91, 0.30)",
         "--shadow-panel": DARK_SHADOW,
         "--overlay-bg": DARK_OVERLAY,
-        "--selection-bg": "rgba(255, 121, 198, 0.34)",
     },
-    "tokyo-night": {
+    /*
+     * 冷石（slate）：中性偏冷，承接原 dracula / tokyo-night / catppuccin 的使用者。
+     * 保留程序员暗色主题的冷灰蓝调，但把强调色从高饱和紫粉换成克制的钢蓝；
+     * 文本对比度高于 midnight，适合白天关灯或强光环境。第一版取值，待观感确认（D13）。
+     */
+    slate: {
         "--color-scheme": "dark",
-        "--bg-main": "#16161e",
-        "--bg-panel": "#1a1b26",
-        "--bg-subtle": "color-mix(in srgb, #16161e 78%, #1a1b26)",
-        "--bg-hover": "#24283b",
-        "--bg-input": "#13131a",
-        "--text-main": "#a9b1d6",
-        "--text-secondary": "#8891b4",
-        "--text-muted": "#565f89",
-        "--text-inverse": "#1a1b26",
-        "--border-color": "#454c6f",
-        "--border-strong": "#565f89",
-        "--accent-main": "#7aa2f7",
-        "--accent-bg": "rgba(122, 162, 247, 0.15)",
-        "--accent-text": "#bb9af7",
-        "--status-success": "#9ece6a",
-        "--status-warning": "#e0af68",
-        "--status-danger": "#f7768e",
+        "--bg-main": "#14171c",
+        "--bg-panel": "#1b1f26",
+        "--bg-sidebar": "#171b21",
+        "--bg-subtle": "color-mix(in srgb, #171b21 78%, #1b1f26)",
+        "--bg-input": "#10131a",
+        "--bg-hover": "#252b34",
+        "--text-main": "#dbe1e8",
+        "--text-secondary": "#a8b2be",
+        "--text-muted": "#717d8a",
+        "--text-inverse": "#14171c",
+        "--border-color": "#2f3742",
+        "--border-strong": "#3f4956",
+        "--border-accent": "color-mix(in srgb, #6aa3d8 46%, #2f3742)",
+        "--accent-main": "#6aa3d8",
+        "--accent-bg": "rgba(106, 163, 216, 0.15)",
+        "--accent-text": "#8dbbe6",
+        "--status-info": "#6aa3d8",
+        "--status-info-bg": "rgba(106, 163, 216, 0.15)",
+        "--status-info-border": "rgba(106, 163, 216, 0.32)",
+        "--status-success": "#7fb98a",
+        "--status-success-bg": "rgba(127, 185, 138, 0.14)",
+        "--status-success-border": "rgba(127, 185, 138, 0.30)",
+        "--status-warning": "#d6a862",
+        "--status-warning-bg": "rgba(214, 168, 98, 0.14)",
+        "--status-warning-border": "rgba(214, 168, 98, 0.30)",
+        "--status-danger": "#e0808c",
+        "--status-danger-bg": "rgba(224, 128, 140, 0.14)",
+        "--status-danger-border": "rgba(224, 128, 140, 0.32)",
+        "--shadow-color": "#000000",
+        "--selection-bg": "rgba(106, 163, 216, 0.32)",
         "--shadow-panel": DARK_SHADOW,
         "--overlay-bg": DARK_OVERLAY,
-        "--selection-bg": "rgba(122, 162, 247, 0.34)",
     },
 };
 

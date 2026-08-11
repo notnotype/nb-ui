@@ -37,7 +37,9 @@ export default defineNuxtModule<NbUiModuleOptions>({
         }
 
         if (options.injectCss) {
-            nuxt.options.css.push(resolver.resolve("./styles.css"));
+            // 注入编译产物而不是源码 CSS：消费方（含 UnoCSS 工程）不需要具备 Tailwind 构建能力，
+            // 也不需要登记任何图标类。产物由 `bun run build:css` 生成并提交，见 src/tailwind.css。
+            nuxt.options.css.push(resolver.resolve("../dist/nb-ui.css"));
         }
 
         addComponentsDir({

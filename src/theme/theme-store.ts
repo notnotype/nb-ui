@@ -2,7 +2,7 @@ import {readonly, ref} from "vue";
 import type {Ref} from "vue";
 import {applyNbTheme} from "./apply-theme";
 import type {NbThemeVars} from "./theme-contract";
-import {NB_DEFAULT_PRESET_ID, nbThemePresetMeta, nbThemePresets, type NbThemePresetId, type ThemeAppearance} from "./presets";
+import {NB_DEFAULT_PRESET_ID, nbThemePresetMeta, nbThemePresets, retiredThemeAliases, type NbThemePresetId, type ThemeAppearance} from "./presets";
 
 /** 主题元信息：展示名与明暗归属 */
 export type ThemeMeta = {label: string; appearance: ThemeAppearance};
@@ -26,6 +26,11 @@ export type ThemeStoreOptions<Id extends string> = {
     /** 缺省用 nb-ui 内置 5 套预设；派生项目可传自己的主题表 */
     themes?: Record<Id, NbThemeVars>;
     meta?: Record<Id, ThemeMeta>;
+    /**
+     * 已下线主题 id 的迁移映射，只作用于读取旧的持久化值。
+     * 缺省用 nb-ui 内置的 retiredThemeAliases；传自定义主题表时应一并传自己的映射。
+     */
+    aliases?: Record<string, Id>;
 };
 
 /**
@@ -43,10 +48,29 @@ export function createThemeStore<Id extends string = NbThemePresetId>(options: T
     const meta = options.meta ?? (nbThemePresetMeta as Record<Id, ThemeMeta>);
     const themeIds = Object.keys(meta) as Id[];
     const defaultId = options.defaultId ?? (NB_DEFAULT_PRESET_ID as Id);
+    const aliases = options.aliases ?? (retiredThemeAliases as Record<string, Id>);
     const current = ref(defaultId) as Ref<Id>;
 
     function isThemeId(value: string | null): value is Id {
         return value !== null && (themeIds as string[]).includes(value);
+    }
+
+    /**
+     * 解析持久化下来的主题 id。
+     * 已下线的 id 走别名映射落到接替它的主题，而不是静默回退默认主题——
+     * 后者会让原本用 Dracula 的人某天打开变成米黄纸，且没有任何提示。
+     */
+    function resolveStoredId(value: string | null): Id {
+        if (isThemeId(value)) {
+            return value;
+        }
+        if (value !== null && Object.hasOwn(aliases, value)) {
+            const mapped = aliases[value];
+            if (mapped !== undefined && isThemeId(mapped)) {
+                return mapped;
+            }
+        }
+        return defaultId;
     }
 
     /**
@@ -83,7 +107,7 @@ export function createThemeStore<Id extends string = NbThemePresetId>(options: T
         } catch {
             stored = null;
         }
-        current.value = isThemeId(stored) ? stored : defaultId;
+        current.value = resolveStoredId(stored);
         applyTheme(current.value);
     }
 

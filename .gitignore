@@ -2,7 +2,10 @@ node_modules
 .nuxt
 .output
 .data
-dist
+# dist 只提交编译产物 nb-ui.css：消费方走 github:/link: 安装，没有 publish 步骤，
+# 不提交就等于消费方拿不到样式（且 UnoCSS 消费方只能吃编译后的 CSS）。
+dist/*
+!dist/nb-ui.css
 coverage
 *.log
 
