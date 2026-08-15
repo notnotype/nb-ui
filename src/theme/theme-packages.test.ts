@@ -28,6 +28,19 @@ function readVarsCss(dir: string): string {
     return readFileSync(join(import.meta.dirname, "..", "..", "themes", dir, "vars.css"), "utf-8");
 }
 
+/*
+ * 只留声明、剥掉注释。**凡是扫 vars.css 找「有没有出现 X」的断言都要走这个**，
+ * 否则它扫的是散文不是代码。
+ *
+ * 这个坑本仓已经踩到第二次：第一次是「不许出现字面色」被注释里引用的 Apple 原件取值绊倒，
+ * 第二次是下面那条「用了就必须声明」被一段解释「这里曾经有 --glass-sheen，已删」的注释绊倒——
+ * 变量确实删干净了，报的却是它还在用。两次的共同点是**注释写得越认真越容易触发**，
+ * 而修法只能是剥注释：把取值来源和删除理由从注释里拿掉，才是真的损失。
+ */
+function readVarsDeclarations(dir: string): string {
+    return readVarsCss(dir).replaceAll(/\/\*[\s\S]*?\*\//g, "");
+}
+
 afterEach(() => {
     resetInstalledThemes();
 });
@@ -63,7 +76,7 @@ describe("shipped theme packages", () => {
          * 不是散文。注释里引用原件取值（比如 Apple 官方 UI Kit 读到的 #DBDBDB）是**证据**，
          * 把它删掉才是真的损失——取值的来源没了，下一个人只能重新目测一遍。
          */
-        const css = readVarsCss(dir).replaceAll(/\/\*[\s\S]*?\*\//g, "");
+        const css = readVarsDeclarations(dir);
 
         expect(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], `${dir}/vars.css 出现了 hex 字面色`).toEqual([]);
 
@@ -78,7 +91,7 @@ describe("shipped theme packages", () => {
      * 声明本身没有意义，且会白白占用一个全局变量名。
      */
     it.each(THEMES)("gives every declared variable a value in $dir/vars.css", ({dir, module}) => {
-        const css = readVarsCss(dir);
+        const css = readVarsDeclarations(dir);
         const unused = (module.manifest.declares ?? []).filter((declaration) => !css.includes(`${declaration.name}:`));
 
         expect(unused.map((declaration) => declaration.name), `${dir} 声明了这些变量却没给取值`).toEqual([]);
@@ -90,7 +103,7 @@ describe("shipped theme packages", () => {
      */
     it.each(THEMES)("never keys off a colourway id in $dir/vars.css", ({dir}) => {
         // 只看真实选择器：注释里提到这个属性是允许的（正是用来解释为什么不能用）
-        expect(readVarsCss(dir).replaceAll(/\/\*[\s\S]*?\*\//g, "")).not.toContain("data-nb-colorway");
+        expect(readVarsDeclarations(dir)).not.toContain("data-nb-colorway");
     });
 
     /*
@@ -104,7 +117,7 @@ describe("shipped theme packages", () => {
     ];
 
     it.each(GLASS_THEMES)("gives $dir a dark-appearance glass recipe that dims instead of brightens", ({dir}) => {
-        const css = readVarsCss(dir);
+        const css = readVarsDeclarations(dir);
         const dark = css.slice(css.indexOf('[data-nb-appearance="dark"]'));
 
         expect(dark, `${dir} 缺暗色分档`).not.toBe("");
@@ -116,7 +129,7 @@ describe("shipped theme packages", () => {
 
     it.each(GLASS_THEMES)("declares every glass variable $dir uses", ({dir, module}) => {
         // 主题用了却没声明的变量拿不到 fallback，别的主题激活时引用它就是空值
-        const css = readVarsCss(dir);
+        const css = readVarsDeclarations(dir);
         const declared = new Set((module.manifest.declares ?? []).map((declaration) => declaration.name));
         const used = new Set(css.match(/--(?:glass|window)-[a-z-]+/g) ?? []);
         const undeclared = [...used].filter((name) => !declared.has(name as `--${string}`));

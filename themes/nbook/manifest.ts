@@ -31,7 +31,7 @@ export const manifest: NbThemeManifest = {
     author: "nb-ui",
     hostVersion: "^0.2.0",
     /*
-     * 18 个新变量分两组：玻璃 / 窗口那 11 个与 macos 大体同名同 fallback（装载器允许两套主题
+     * 17 个新变量分两组：玻璃 / 窗口那 10 个与 macos 大体同名同 fallback（装载器允许两套主题
      * 声明同一个变量名——按 NbThemeVarDeclaration 的判据，这说明配色契约漏了一批角色，
      * 该去补契约而不是逼作者改名），纸那 7 个来自已下线的 lamplight。
      *
@@ -49,7 +49,7 @@ export const manifest: NbThemeManifest = {
             name: "--glass-blur-strong",
             fallback: "none",
             description:
-                "菜单、对话框这类大容器的磨砂配方。半径刻意比 macOS 小（18px 对 34px）："
+                "菜单、对话框这类浮层的磨砂配方。半径比 macOS 小（14px 对 34px）："
                 + "半径越大，背后的形状与明暗掉得越快，最后只剩「有一层东西挡着」，反而不像玻璃。",
         },
         {
@@ -72,13 +72,11 @@ export const manifest: NbThemeManifest = {
             fallback: "none",
             description: "沿轮廓的内阴影，与 --glass-rim 配套画出玻璃的厚度。",
         },
-        {
-            name: "--glass-sheen",
-            fallback: "none",
-            description:
-                "浮层（菜单 / 下拉 / 对话框）的镜面层。与 --glass-rim 分开是因为渐变的几何是百分比的："
-                + "同一条径向画在 900px 的窗口上是左上角一小片提亮，画在 170px 的菜单上就糊住半块面。",
-        },
+        /*
+         * 这里曾经还有一个 --glass-sheen（浮层的镜面层）。已删：面上铺渐变会让小浮层读起来
+         * 是「盖了一层渐变」而不是一块玻璃，判据写在 vars.css 里原来那一段的位置。
+         * 浮层的高光改由 --elevation-popover 的顶内线承担，不再需要单独的变量。
+         */
         {
             name: "--glass-lift",
             fallback: "none",
