@@ -93,7 +93,7 @@ function handleUpdate(value: unknown): void {
             :id="controlId"
             :aria-describedby="field?.ariaDescribedby.value"
             :aria-invalid="isInvalid || undefined"
-            class="nb-ui-control flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-[var(--bg-input)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            class="nb-ui-control flex h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--bg-input)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             :class="isInvalid ? 'nb-ui-control-invalid' : ''"
         >
             <SelectValue class="min-w-0 truncate">{{ selectedLabel }}</SelectValue>
@@ -150,7 +150,7 @@ function handleUpdate(value: unknown): void {
                         :key="option.value"
                         :value="option.value"
                         :disabled="option.disabled"
-                        class="nb-ui-popover-item mb-1 flex h-8 cursor-pointer select-none items-center gap-2 px-2.5 text-sm text-[var(--text-secondary)] outline-none transition-colors last:mb-0 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[var(--bg-hover)] data-[highlighted]:text-[var(--text-main)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--text-main)]"
+                        class="nb-ui-popover-item mb-1 flex h-8 cursor-pointer select-none items-center gap-2 px-2.5 text-sm text-[var(--text-secondary)] outline-none transition-colors last:mb-0 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[var(--overlay-item-active)] data-[highlighted]:text-[var(--text-main)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--text-main)]"
                     >
                         <!--
                             SelectItemText 渲染的是它自己的 slot，**不会**从 value 推出文字。

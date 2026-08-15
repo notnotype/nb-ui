@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
         :title="props.title"
         :aria-label="props.ariaLabel || props.title"
         :disabled="props.disabled"
-        class="nb-ui-focus-ring inline-flex shrink-0 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+        class="nb-ui-focus-ring inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] transition-colors disabled:cursor-not-allowed disabled:opacity-45"
         :class="[
             props.size === 'sm' ? 'h-6 w-6' : 'h-7 w-7',
             props.variant === 'danger'

@@ -40,7 +40,7 @@ function variantClass(): string {
     <button
         :type="props.type"
         :disabled="props.disabled || props.loading"
-        class="nb-ui-focus-ring inline-flex items-center justify-center gap-2 rounded-md border font-medium transition disabled:cursor-not-allowed disabled:opacity-60"
+        class="nb-ui-focus-ring inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] border font-medium transition disabled:cursor-not-allowed disabled:opacity-60"
         :class="[
             props.size === 'sm' ? 'h-8 px-3 text-xs' : 'h-9 px-3 text-sm',
             props.block ? 'w-full' : '',

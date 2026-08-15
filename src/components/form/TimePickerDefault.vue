@@ -304,7 +304,7 @@ function select(value: string): void {
  * 这正好是想要的：「当前值」不需要靠 hover 再强调一次。
  */
 .nb-time-option:hover {
-    background: var(--bg-hover);
+    background: var(--overlay-item-active);
 }
 
 .nb-time-option.is-selected {

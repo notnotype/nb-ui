@@ -202,6 +202,16 @@
        接上它，菜单 / 下拉 / 对话框这些**真组件**才吃得到玻璃。
        镜面那个角色（--overlay-sheen）刻意不接：小浮层的面上不画渐变，理由见上面删 --glass-sheen 那段。 */
     --overlay-blur: var(--glass-blur-strong);
+    /*
+     * 浮层里「当前项」的填充。库的默认值是配色表里那个**不透明**的 --bg-hover，
+     * 压在玻璃上就是在材料上挖一块实心补丁：整块面都透着背后，唯独选中那一行是死的。
+     *
+     * 改成一层前景色的低透明度叠层，高亮就变成「这块玻璃在这一行更亮了」。
+     * 取 --text-main 而不是某个具体颜色，是为了一条式子同时管住明暗两档：
+     * 暗色下 --text-main 是浅的，叠上去是提亮；亮色下是深的，叠上去是压暗，方向自动对。
+     * 和上面 --control-surface 那条同一个手法，所以不需要按 appearance 分档。
+     */
+    --overlay-item-active: color-mix(in srgb, var(--text-main) 12%, transparent);
     --strip-surface: color-mix(in srgb, var(--bg-subtle) 38%, transparent);
     /* 内容面板与稿面：全屏仅有的两处暖面 */
     --panel-surface: var(--bg-panel);
@@ -479,6 +489,8 @@
         --overlay-surface: var(--bg-sidebar);
         --overlay-blur: none;
         --overlay-sheen: none;
+        /* 高亮那一层也得实心：面已经不透了，再叠一层 12% 的前景色只会得到一块灰糊的行 */
+        --overlay-item-active: var(--bg-hover);
         /* 半透明的窄条也得跟着实心，否则一条透明带子横在实心浮层里，等于只关了一半 */
         --strip-surface: var(--bg-subtle);
     }
@@ -498,6 +510,7 @@
         --overlay-surface: var(--bg-sidebar);
         --overlay-blur: none;
         --overlay-sheen: none;
+        --overlay-item-active: var(--bg-hover);
         --strip-surface: var(--bg-subtle);
         --panel-outline: var(--border-strong);
         --control-outline: var(--border-strong);

@@ -68,7 +68,7 @@ const tagToneClass = computed(() => (props.tone === "accent"
 <template>
     <!-- 标签输入容器：invalid 视觉与其它表单控件一致 -->
     <div
-        class="nb-ui-control flex flex-wrap items-center rounded-md border bg-[var(--bg-input)] transition-colors"
+        class="nb-ui-control flex flex-wrap items-center rounded-[var(--radius-control)] border bg-[var(--bg-input)] transition-colors"
         :class="[
             containerSizeClass,
             props.disabled ? 'cursor-not-allowed opacity-60' : '',

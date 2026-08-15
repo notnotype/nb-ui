@@ -102,6 +102,7 @@ export const nbThemeRoleTokens = [
     "--overlay-surface",
     "--overlay-blur",
     "--overlay-sheen",
+    "--overlay-item-active",
     "--strip-surface",
     "--divider",
 ] as const;

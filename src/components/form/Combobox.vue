@@ -165,8 +165,8 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 
 // 尺寸：default 对齐 nb-ui 表单控件（h-9 / text-sm），sm 为紧凑变体
-const controlSizeClass = computed(() => (props.size === "sm" ? "h-7 rounded-md" : "h-9 rounded-md"));
-const inputSizeClass = computed(() => (props.size === "sm" ? "px-2 text-xs rounded-l-md" : "px-3 text-sm rounded-l-md"));
+const controlSizeClass = computed(() => (props.size === "sm" ? "h-7 rounded-[var(--radius-control)]" : "h-9 rounded-[var(--radius-control)]"));
+const inputSizeClass = computed(() => (props.size === "sm" ? "px-2 text-xs rounded-l-[var(--radius-control)]" : "px-3 text-sm rounded-l-[var(--radius-control)]"));
 const optionSizeClass = computed(() => (props.size === "sm" ? "px-2 py-1.5 text-xs" : "px-2.5 py-2 text-sm"));
 </script>
 
@@ -218,34 +218,46 @@ const optionSizeClass = computed(() => (props.size === "sm" ? "px-2 py-1.5 text-
 
         <!-- 浮层选项列表 -->
         <transition name="nb-combobox">
-            <ul
+            <!--
+                外框 / 滚动区分两层：外框只管外观（描边、圆角、面色、阴影、磨砂全走
+                .nb-ui-popover-surface），滚动挂在里面那层 <ul> 上。
+                挂在外框上会同时坏两件事——滚动条画进圆角里被削掉两头、首尾两项贴着弧线被横切，
+                判据见 styles.css 的 .nb-ui-popover-scroll。
+                listbox 的语义与 id 仍在 <ul> 上，所以 aria-controls / aria-activedescendant 不变。
+            -->
+            <div
                 v-if="open && filteredOptions.length > 0 && !props.disabled"
-                :id="listboxId"
-                ref="listRef"
-                role="listbox"
                 :style="{zIndex: NB_Z_INDEX.popover}"
-                class="nb-ui-popover-surface nb-ui-popover-scroll absolute left-0 right-0 top-full mt-1 max-h-56 p-1.5"
+                class="nb-ui-popover-surface absolute left-0 right-0 top-full mt-1 overflow-hidden p-1.5"
             >
-                <li
-                    v-for="(opt, index) in filteredOptions"
-                    :key="opt.value"
-                    :id="`${listboxId}-opt-${index}`"
-                    role="option"
-                    :aria-selected="opt.value === props.modelValue"
-                    class="nb-ui-popover-item mb-1 flex cursor-pointer items-center gap-2 transition-colors last:mb-0"
-                    :class="[
-                        optionSizeClass,
-                        opt.value === props.modelValue ? 'bg-[var(--bg-input)] font-medium text-[var(--text-main)]' : 'text-[var(--text-secondary)]',
-                        index === highlightedIndex ? 'bg-[var(--bg-hover)] text-[var(--text-main)]' : '',
-                        opt.disabled ? 'cursor-not-allowed opacity-45' : '',
-                    ]"
-                    @mouseenter="highlightedIndex = index"
-                    @click.stop="selectOption(opt)"
+                <ul
+                    :id="listboxId"
+                    ref="listRef"
+                    role="listbox"
+                    class="nb-ui-popover-scroll max-h-56"
+                    :style="{borderRadius: 'var(--nb-popover-inner-radius)'}"
                 >
-                    <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
-                    <span v-if="opt.value === props.modelValue" class="i-lucide-check h-3.5 w-3.5 shrink-0 text-[var(--accent-main)]"></span>
-                </li>
-            </ul>
+                    <li
+                        v-for="(opt, index) in filteredOptions"
+                        :key="opt.value"
+                        :id="`${listboxId}-opt-${index}`"
+                        role="option"
+                        :aria-selected="opt.value === props.modelValue"
+                        class="nb-ui-popover-item mb-1 flex cursor-pointer items-center gap-2 transition-colors last:mb-0"
+                        :class="[
+                            optionSizeClass,
+                            opt.value === props.modelValue ? 'bg-[var(--overlay-item-active)] font-medium text-[var(--text-main)]' : 'text-[var(--text-secondary)]',
+                            index === highlightedIndex ? 'bg-[var(--overlay-item-active)] text-[var(--text-main)]' : '',
+                            opt.disabled ? 'cursor-not-allowed opacity-45' : '',
+                        ]"
+                        @mouseenter="highlightedIndex = index"
+                        @click.stop="selectOption(opt)"
+                    >
+                        <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                        <span v-if="opt.value === props.modelValue" class="i-lucide-check h-3.5 w-3.5 shrink-0 text-[var(--accent-main)]"></span>
+                    </li>
+                </ul>
+            </div>
         </transition>
     </div>
 </template>

@@ -31,7 +31,7 @@ function goto(page: number): void {
     }
 }
 
-const stepButtonClass = "nb-ui-focus-ring inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+const stepButtonClass = "nb-ui-focus-ring inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 </script>
 
 <template>
@@ -44,7 +44,7 @@ const stepButtonClass = "nb-ui-focus-ring inline-flex h-8 w-8 items-center justi
             <button
                 v-else
                 type="button"
-                class="nb-ui-focus-ring inline-flex h-8 min-w-8 items-center justify-center rounded-md px-1 text-sm transition-colors"
+                class="nb-ui-focus-ring inline-flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1 text-sm transition-colors"
                 :class="item === props.page
                     ? 'bg-[var(--accent-main)] font-medium text-[var(--text-inverse)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]'"

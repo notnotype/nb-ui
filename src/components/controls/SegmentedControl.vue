@@ -66,12 +66,18 @@ function selectOption(option: SegmentedControlOption): void {
 
 <template>
     <!-- 互斥的紧凑模式切换控件 -->
-    <div role="group" :aria-label="props.ariaLabel || undefined" class="inline-flex max-w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5" :class="props.wrap ? 'flex-wrap' : 'flex-nowrap'">
+    <div role="group" :aria-label="props.ariaLabel || undefined" class="inline-flex max-w-full rounded-[var(--radius-control)] border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5" :class="props.wrap ? 'flex-wrap' : 'flex-nowrap'">
+        <!--
+            段的圆角由外框推出来，不取控件档：选中段是**贴着**外框四角的（内边距只有 p-0.5=2px），
+            两个圆角不同心时，外框与段之间那圈 2px 的缝在直边上是 2px、到角上会被挤到几乎看不见，
+            看起来就像段"顶破"了外框。判据与完整推导见 docs/design-language.md 的同心圆角一节。
+            max() 兜底：主题若把 --radius-control 调到比 border+padding 还小，负值会让整条声明作废（变方角）。
+        -->
         <button
             v-for="option in props.options"
             :key="optionKey(option)"
             type="button"
-            class="nb-ui-focus-ring inline-flex min-w-0 items-center justify-center gap-1 rounded font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+            class="nb-ui-focus-ring inline-flex min-w-0 items-center justify-center gap-1 rounded-[max(2px,calc(var(--radius-control)_-_var(--border-w)_-_2px))] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45"
             :class="[props.size === 'xs' ? 'h-6 px-2 text-[11px]' : 'h-7 px-3 text-xs', buttonClass(option)]"
             :aria-pressed="isSelected(option)"
             :data-testid="option.testId"

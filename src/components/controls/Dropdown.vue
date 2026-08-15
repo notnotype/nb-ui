@@ -114,9 +114,9 @@ function itemClass(item: DropdownItem): string {
         return "nb-ui-menu-item-danger";
     }
     if (item.active) {
-        return "bg-[var(--bg-hover)] text-[var(--text-main)]";
+        return "bg-[var(--overlay-item-active)] text-[var(--text-main)]";
     }
-    return "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]";
+    return "text-[var(--text-secondary)] hover:bg-[var(--overlay-item-active)] hover:text-[var(--text-main)]";
 }
 
 onClickOutside(rootRef, close);
@@ -133,32 +133,47 @@ onClickOutside(rootRef, close);
             :id="menuId"
             ref="menuRef"
             role="menu"
-            :style="{zIndex: NB_Z_INDEX.popover, maxHeight: props.menuMaxHeight}"
-            class="nb-ui-popover-surface nb-ui-popover-scroll absolute p-1.5"
+            :style="{zIndex: NB_Z_INDEX.popover}"
+            class="nb-ui-popover-surface absolute overflow-hidden p-1.5"
             :class="props.menuClass"
             @keydown="handleMenuKeydown"
         >
-            <template v-for="item in props.items" :key="item.value">
-                <div v-if="item.separator" role="separator" class="mx-2 my-1 border-t border-[var(--border-color)]"></div>
-                <button
-                    v-else
-                    type="button"
-                    role="menuitem"
-                    class="nb-ui-popover-item mb-1 flex w-full items-center justify-between gap-3 px-2.5 text-left transition-colors last:mb-0 disabled:cursor-not-allowed disabled:opacity-45"
-                    :class="[
-                        props.compact ? 'py-1.5 text-[12px]' : 'py-1.5 text-sm',
-                        itemClass(item),
-                    ]"
-                    :disabled="item.disabled"
-                    @click.stop="select(item)"
-                >
-                    <span class="inline-flex min-w-0 items-center gap-2">
-                        <span v-if="item.iconClass" class="h-4 w-4 shrink-0" :class="[item.iconClass, item.tone === 'danger' ? 'text-current opacity-90' : 'text-[var(--text-muted)]']"></span>
-                        <span class="truncate">{{ item.label }}</span>
-                    </span>
-                    <span v-if="item.rightIconClass" :class="item.rightIconClass" class="h-4 w-4 shrink-0 text-[var(--accent-text)]"></span>
-                </button>
-            </template>
+            <!--
+                滚动挂在**内层**，不挂在浮层本体上。挂本体上同时坏两件事：滚动条画进 --radius-panel
+                的圆角里被弧线削掉两头（看起来像描边裂了个口子），首尾两项也会贴着圆角被横切。
+                判据与完整理由见 styles.css 的 .nb-ui-popover-scroll。
+
+                role="none" 是给这层包装用的：菜单项仍要读作 role="menu" 的项，
+                中间这一层不该出现在无障碍树里。键盘导航走 querySelectorAll（后代查询），
+                多一层包装不影响。
+            -->
+            <div
+                role="none"
+                class="nb-ui-popover-scroll"
+                :style="{maxHeight: props.menuMaxHeight, borderRadius: 'var(--nb-popover-inner-radius)'}"
+            >
+                <template v-for="item in props.items" :key="item.value">
+                    <div v-if="item.separator" role="separator" class="mx-2 my-1 border-t border-[var(--border-color)]"></div>
+                    <button
+                        v-else
+                        type="button"
+                        role="menuitem"
+                        class="nb-ui-popover-item mb-1 flex w-full items-center justify-between gap-3 px-2.5 text-left transition-colors last:mb-0 disabled:cursor-not-allowed disabled:opacity-45"
+                        :class="[
+                            props.compact ? 'py-1.5 text-[12px]' : 'py-1.5 text-sm',
+                            itemClass(item),
+                        ]"
+                        :disabled="item.disabled"
+                        @click.stop="select(item)"
+                    >
+                        <span class="inline-flex min-w-0 items-center gap-2">
+                            <span v-if="item.iconClass" class="h-4 w-4 shrink-0" :class="[item.iconClass, item.tone === 'danger' ? 'text-current opacity-90' : 'text-[var(--text-muted)]']"></span>
+                            <span class="truncate">{{ item.label }}</span>
+                        </span>
+                        <span v-if="item.rightIconClass" :class="item.rightIconClass" class="h-4 w-4 shrink-0 text-[var(--accent-text)]"></span>
+                    </button>
+                </template>
+            </div>
         </div>
     </div>
 </template>

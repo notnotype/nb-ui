@@ -45,7 +45,9 @@ function itemClass(item: ContextMenuItem, active: boolean): string {
     if (item.tone === "danger") {
         return active ? "nb-ui-menu-item-danger is-active" : "nb-ui-menu-item-danger";
     }
-    return active ? "bg-[var(--bg-hover)] hover:bg-[var(--bg-hover)]" : "hover:bg-[var(--bg-hover)]";
+    return active
+        ? "bg-[var(--overlay-item-active)] hover:bg-[var(--overlay-item-active)]"
+        : "hover:bg-[var(--overlay-item-active)]";
 }
 
 /** 记录菜单项元素，用于计算子菜单锚点 */

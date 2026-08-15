@@ -196,6 +196,33 @@ Apple 的官方落点是 UIKit 的 `containerConcentricRadius` 与 SwiftUI 的 `
 **不要写 `rounded-*`**。改了浮层的内边距就得同时改 `--nb-popover-pad`，否则半径和留白对不上——
 这正是它是变量而不是一个写死的数的理由。走偏了的现象见坑 #42。
 
+浮层之外也有同心的地方，最典型的是分段控件：段是**贴着**外框四角的（内边距只有 `p-0.5` = 2px），
+所以段的圆角要按同一条式子从外框推出来，而不是取一个「小一点的档」：
+
+```html
+<!-- SegmentedControl.vue -->
+rounded-[max(2px,calc(var(--radius-control)_-_var(--border-w)_-_2px))]   <!-- 段 -->
+```
+
+`max()` 不是装饰：主题若把 `--radius-control` 调到比 `border + padding` 还小，
+`calc()` 会算出负值，而**负的 `border-radius` 是非法值，整条声明被丢弃**——
+表现是圆角控件突然变成方角，且没有任何报错。
+
+内层形状不贴角就不必同心。`FileTree` 的展开箭头离行首至少 8px，`Badge`、`TagInput` 的芯片、
+`FormCheckbox` 都是这种情况，它们保持自己的圆角是对的，别为了「统一」去套这条式子。
+
+### 控件圆角只有 `--radius-control` 一个来源
+
+按钮、输入框、下拉触发器、分页、开关、标签输入、文件树行——所有控件档的圆角都取
+`rounded-[var(--radius-control)]`。**不要写 `rounded-md`**：那是 Tailwind 的 6px 常量，
+和主题没有任何关系，主题把控件圆角调到 10px 时它一动不动。
+
+这条是补出来的，不是一开始就有的：`--radius-control` 曾经全库只有 Tooltip 和 TimePicker
+两个消费方，其余 12 个组件全写死 `rounded-md`，于是**主题里那一行 `--radius-control: 10px`
+基本上是个死变量**——改它只有两处会跟着动。一个声明了却几乎没人消费的 token，
+比没有这个 token 更糟：它让人以为这一档是可调的。
+
+
 ### 圆角是超椭圆，不是正圆弧——但玻璃面上做不了
 
 Apple 的角不是一段正圆弧接上直边，而是**曲率连续**地收进去。官方 macOS 27 UI Kit
@@ -296,6 +323,34 @@ Noto Sans CJK SC 覆盖 Linux 与装了 Noto 的环境。
 
 强调色占了蓝，`--status-info` 就得让开——`nbook` 的 info 是青色而不是蓝色，
 否则「当前章节」和「运行中」在余光里分不开。
+
+### 玻璃上的高亮必须是半透明的：`--overlay-item-active`
+
+浮层里「当前项 / 悬停项」的底色**不能**用 `--bg-hover`。配色层的 hover 色是给实心面用的，
+它是不透明的；铺在玻璃上就成了一块**挖进材料里的实色补丁**——周围还是通透的玻璃，
+那一条却把背后的内容整段挡住，看起来像贴纸而不是照亮。
+
+所以库里有一个专门的角色：
+
+```css
+/* src/tokens.css —— 默认值退回 --bg-hover，没装主题时观感不变 */
+--overlay-item-active: var(--bg-hover);
+```
+
+```css
+/* themes/nbook/vars.css —— 玻璃上用材料自己的明度差 */
+--overlay-item-active: color-mix(in srgb, var(--text-main) 12%, transparent);
+```
+
+取 `--text-main` 而不是写死白或黑，是为了**一条声明在明暗两套配色下都对**：
+暗色里 `--text-main` 是浅色，12% 叠上去是提亮；亮色里它是深墨，12% 叠上去是压暗。
+两边都朝「和面色拉开」的方向走。`--control-surface` 用的是同一个手法。
+
+两个无障碍档要退回不透明：`prefers-reduced-transparency` 和 `prefers-contrast` 下玻璃已经
+退成实心面，这时半透明高亮反而对比不足，两个 block 里都写回 `var(--bg-hover)`。
+
+`.nb-ui-popover-item` 只管圆角，不管底色——底色由各组件按自己的状态语义
+（`data-[highlighted]` / `aria-selected` / `:hover`）挂上去，但取的值必须是这个角色。
 
 ### 配色表的三条不变量
 
@@ -556,6 +611,28 @@ Apple 的做法里**面上没有渐变**：Materials 那页从头到尾没提过
 写死一个数就是把同一个约束抄进 N 个模板。
 连带的一处：`.nb-ui-popover-scroll` 挂在浮层自己身上的组件（Dropdown / Combobox）
 本来就是坑 #24 那一条，滚动条会画进圆角里；本轮只统一了内边距，那条债还在。
+**这条债已在下一轮还掉**：两个组件都把滚动下沉到内层（Dropdown 用 `role="none"` 的包装，
+Combobox 用原本就在的 `<ul role="listbox">`），外框只剩 `overflow: hidden`。
+
+**43. 玻璃上的选中态用了实心 hover 色，成了挖进材料里的补丁**
+现象：浮层整体是通透的，唯独当前项那一条把背后的内容完全挡住，像贴了一张纸条。
+根因：`--bg-hover` 是配色层给**实心面**准备的角色，它不透明。玻璃的高亮应该是
+「同一块材料被照亮了一点」，不是「换了一种不透明的材料」。
+判据：读高亮项的 `backgroundColor`，alpha 必须 < 1。
+`color(srgb … / 0.12)` 是对的，`rgb(…)` 无 alpha 就是这条坑。
+修法：新增角色 `--overlay-item-active`（库默认退回 `--bg-hover`，主题给
+`color-mix(in srgb, var(--text-main) 12%, transparent)`），见 §五。
+易漏：两个无障碍 media query 里要写回不透明值——那时玻璃已经退成实心面了。
+
+**44. 声明了却几乎没人消费的 token，比没有更糟**
+现象：主题里 `--radius-control: 10px` 改了，界面上的按钮、输入框、下拉触发器一动不动。
+根因：全库只有 Tooltip 和 TimePicker 两处消费它，其余 12 个组件写死 Tailwind 的
+`rounded-md`（6px 常量，与主题无关）。变量在，通路不在。
+判据：逐个读取上述控件外框的计算样式，必须等于 `--radius-control`；这些外框不许以 `rounded-md` / `rounded-sm` / `rounded-lg` 提供圆角。
+`Skeleton`、`Notification`、`Panel` 和不贴外框角的内部形状保留各自圆角，不纳入控件圆角迁移判据。
+修法：控件档一律 `rounded-[var(--radius-control)]`。
+这和 §二 记的 `--elevation-dialog` 一度没有消费方是同一类问题的两个实例：
+**新增角色时必须同时接上消费方，否则设计意图只留在变量表里。**
 
 ### B. DOM / 组件
 
@@ -774,6 +851,17 @@ Bun 下 CDP 握手超时。探针脚本一律 `node xxx.mjs`。
 - [ ] 暗色分支挂 `[data-nb-appearance]`，不是 `[data-nb-colorway]`
 - [ ] 输入框亮度与面板同侧，亮暗两档都成立
 - [ ] 状态色按语义用，没有拿 accent 当 info 使
+- [ ] 浮层里的高亮 / 选中底色取 `--overlay-item-active`，不是 `--bg-hover`——
+      玻璃上的不透明高亮是一块挖进材料里的补丁（坑 #43）。判据：读到的 alpha < 1
+- [ ] 明暗通吃的叠层从 `--text-main` 派生（暗色提亮、亮色压暗，一条声明两边都对），
+      不写死白或黑
+
+**几何**
+- [ ] 控件外框圆角一律 `rounded-[var(--radius-control)]`；不贴外框角的内部形状和 Skeleton / Notification / Panel 的独立圆角不纳入此项——
+      写死的 Tailwind 常量不能让 `--radius-control` 负责控件外框（坑 #44）
+- [ ] 贴着外框四角的内层形状（浮层里的项、分段控件的段）按
+      `外框 − 描边 − 内边距` 推半径，且用 `max()` 兜底（负半径会让整条声明作废，变方角）
+- [ ] 不贴角的内层形状（文件树的箭头、芯片、复选框）保持自己的圆角，不必套这条式子
 
 **排版**
 - [ ] 字体栈拉丁在前、CJK 在后，三大平台各有一条回退
