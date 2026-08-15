@@ -62,7 +62,11 @@
     --glass-lens-strong: url("#nb-lens") blur(32px) saturate(190%) brightness(1.08);
 
     /* 镜面高光：左上最亮的一道 + 沿轮廓的一圈，替代「固定白边」。
-       固定白边在浅底上会消失、在深底上会过亮，也表达不了光源方向。 */
+       固定白边在浅底上会消失、在深底上会过亮，也表达不了光源方向。
+
+       用法有一条硬规矩：它只能画在**整块玻璃的轮廓**上（窗口、菜单、对话框），
+       不能画在贴合在里面的分区上（工具栏、侧栏）。分区自身圆角是 0，而宿主往往是
+       大圆角 + overflow: hidden，方角高光会在圆角处被斜切成一段。 */
     --glass-rim:
         radial-gradient(120% 80% at 16% -10%, rgb(255 255 255 / 0.6), transparent 42%),
         linear-gradient(118deg, rgb(255 255 255 / 0.42) 0%, transparent 22%, transparent 74%, rgb(255 255 255 / 0.22) 100%);
@@ -73,7 +77,7 @@
     /* 交互时抬起：Apple 的说法是控件会 flex / lift / 短暂浮起，光从触点扩散 */
     --glass-lift: translateY(-1px) scale(1.015);
 
-    /* 窗体底纹＝这套主题自带的「桌面壁纸」。全部由配色变量派生，5 套配色下自动跟着变。
+    /* 窗体底纹＝这套主题自带的「桌面壁纸」。全部由配色变量派生，任意配色下自动跟着变。
        没有它，折射和磨砂作用在一片纯色上，等于零效果。 */
     --window-backdrop:
         radial-gradient(58% 46% at 12% 2%, color-mix(in srgb, var(--accent-main) 34%, transparent) 0%, transparent 72%),
@@ -81,17 +85,41 @@
         radial-gradient(62% 52% at 76% 98%, color-mix(in srgb, var(--status-success) 22%, transparent) 0%, transparent 74%),
         radial-gradient(52% 42% at 20% 92%, color-mix(in srgb, var(--accent-main) 20%, transparent) 0%, transparent 72%);
 
+    /*
+     * 窗口左上角那一格判给**侧栏**。这一句就是 macOS 窗口和 Windows 窗口最主要的布局差异：
+     * 侧栏从窗口顶端一路通到底（交通灯坐在它的左上角），工具栏只盖住内容区；
+     * 而默认是标题栏拉一条全宽横带、侧栏从横带下面开始。
+     *
+     * 判给侧栏还有一层材料上的理由：这套主题的侧栏是玻璃，被一条标题栏横切一刀就断了，
+     * 连成一整块才有「一片玻璃浮在桌面上」的观感。
+     *
+     * 换的是同一份 DOM 的归属，不是另一套 DOM——区有哪些、各区放什么仍由产品定死。
+     */
+    --chrome-surface: var(--sidebar-surface);
+    --chrome-seam: 1px 0 0 var(--divider);
+
     /* 角色映射：玻璃只给导航层，内容层是实心的 */
     --sidebar-surface: color-mix(in srgb, var(--bg-sidebar) 26%, transparent);
     --toolbar-surface: color-mix(in srgb, var(--bg-panel) 34%, transparent);
     --overlay-surface: color-mix(in srgb, var(--bg-panel) 46%, transparent);
+    /* 库的浮层基座（.nb-ui-popover-surface）从这个角色取磨砂。
+       接上它，菜单 / 下拉 / 对话框这些**真组件**才第一次吃到玻璃——
+       在这之前玻璃只活在对照页的手写标记里。 */
+    --overlay-blur: var(--glass-blur-strong);
     --strip-surface: color-mix(in srgb, var(--bg-subtle) 38%, transparent);
     --panel-surface: var(--bg-panel);
     --panel-outline: color-mix(in srgb, var(--text-main) 10%, transparent);
     --divider: color-mix(in srgb, var(--text-main) 9%, transparent);
 
-    /* 控件实心：按钮不透明 + 上亮下暗微渐变，输入框实心 + 内凹一线 */
-    --control-surface: var(--bg-input);
+    /*
+     * 控件实心：按钮不透明 + 上亮下暗微渐变，输入框从面上**抬起**而不是挖下去。
+     *
+     * 这里不写 var(--bg-input)（那本来就是库的默认值）。原因是实测出来的：暗色下
+     * --bg-input 一旦比窗体底还暗，输入框就成了挖在面板上的黑洞，读起来跟没上样式的
+     * 原生控件一模一样。取一层半透明的前景色则与配色无关——换任何一套配色，
+     * 输入框都是从它所在的面上抬起 7%，不会再撞上某套配色把 --bg-input 调得过暗。
+     */
+    --control-surface: color-mix(in srgb, var(--text-main) 7%, transparent);
     --control-outline: color-mix(in srgb, var(--text-main) 16%, transparent);
     --button-surface: var(--bg-panel);
     --button-outline: color-mix(in srgb, var(--text-main) 13%, transparent);
@@ -116,6 +144,20 @@
     --motion-base: 140ms;
     --motion-enter: 180ms;
     --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/*
+ * 浮层的边缘折射。与对照页里 .sc-glass--strong 的 @supports 分支同一条规矩：
+ * `backdrop-filter: url(#...)` 只有 Chromium 认，而 @supports 只测「声明是否被接受」，
+ * 测不出渲染是否正确，所以基线必须留住——不支持时上面那条纯 blur 的 --overlay-blur 仍成立。
+ *
+ * 不接这一条，**真组件（菜单 / 下拉 / 对话框 / 滚轮）拿到的玻璃就比对照页里手写的那块少一层**。
+ * 那正是这轮要消灭的毛病，参照实现不该自己留着。
+ */
+@supports (backdrop-filter: url("#nb-lens")) {
+    :root[data-nb-theme="macos"] {
+        --overlay-blur: var(--glass-lens-strong);
+    }
 }
 
 /*
@@ -150,6 +192,7 @@
         --sidebar-surface: var(--bg-sidebar);
         --toolbar-surface: var(--bg-panel);
         --overlay-surface: var(--bg-panel);
+        --overlay-blur: none;
     }
 }
 
@@ -164,6 +207,7 @@
         --sidebar-surface: var(--bg-sidebar);
         --toolbar-surface: var(--bg-panel);
         --overlay-surface: var(--bg-panel);
+        --overlay-blur: none;
         --panel-outline: var(--border-strong);
         --control-outline: var(--border-strong);
         --button-outline: var(--border-strong);

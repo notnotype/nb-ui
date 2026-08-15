@@ -79,6 +79,7 @@ export const nbThemeMetricTokens = [
     "--panel-p",
     "--stack-gap",
     "--radius-control-lg",
+    "--radius-dialog",
     "--border-w",
 ] as const;
 
@@ -99,6 +100,8 @@ export const nbThemeRoleTokens = [
     "--sidebar-surface",
     "--toolbar-surface",
     "--overlay-surface",
+    "--overlay-blur",
+    "--overlay-sheen",
     "--strip-surface",
     "--divider",
 ] as const;

@@ -148,24 +148,29 @@ editor/domain-specific ones, plus nb-ui's own `--shadow-panel` / `--overlay-bg`)
 --overlay-bg
 ```
 
-`defaultDarkColorway` and `defaultLightColorway` are aliases of the built-in table (single source).
-Five colourways ship with the library:
+`defaultDarkColorway` is an alias of the built-in table (single source). One colourway ships with
+the library:
 
 ```ts
 import {applyColorway, nbColorways, nbColorwayIds, nbColorwayMeta, NB_DEFAULT_COLORWAY_ID} from "@notnotype/nb-ui/colorway";
 
-applyColorway(document.body, nbColorways.midnight);
+applyColorway(document.body, nbColorways.dark);
 ```
 
-Colourway ids: `sepia` (default) / `light` / `dark` / `midnight` / `slate`. Products can add extra
-`--*` variables, but nb-ui components only depend on the listed public tokens.
+Colourway id: `dark`. Products can add extra `--*` variables, but nb-ui components only depend on
+the listed public tokens.
+
+> **The library ships no light colourway.** If you install nb-ui without a theme, a light-mode OS
+> still gets a dark UI. Light colourways come from theme packages — `macos` brings `macos-light`
+> and `macos-dark`. A theme's `defaultColorway.light` must therefore point at one of its own
+> colourways.
 
 > **Breaking change in 0.2.0-alpha.** The lineup was replaced. `catppuccin` / `dracula` /
-> `monokai` / `one-dark-pro` / `tokyo-night` are retired, and the default changed from `dark` to
-> `sepia`. Stored ids are migrated automatically by `createColorwayStore` via `retiredColorwayAliases`
-> (`dracula` / `tokyo-night` / `catppuccin` → `slate`, `monokai` → `midnight`, `one-dark-pro` → `dark`),
-> so users keep a comparable colourway instead of silently landing on the default. If you pass a custom
-> `colorways` table, pass your own `aliases` map too.
+> `monokai` / `one-dark-pro` / `tokyo-night` are retired, and so are `sepia` / `light` (two light
+> colourways) and `midnight` / `slate` (which briefly shipped in an early 0.2.0-alpha). Stored ids
+> are migrated automatically by `createColorwayStore` via `retiredColorwayAliases` (all retired
+> ids → `dark`) instead of silently falling back. `defaultLightColorway` was removed with the
+> lineup. If you pass a custom `colorways` table, pass your own `aliases` map too.
 
 ## Design tokens
 
@@ -212,22 +217,37 @@ and optionally replacement implementations for whitelisted components:
 ```ts
 import {installTheme, createThemeStore} from "@notnotype/nb-ui/theme";
 import {provideThemeComponents} from "@notnotype/nb-ui/theme";
-import editorial from "@notnotype/nb-ui/themes/editorial";
+import nbook from "@notnotype/nb-ui/themes/nbook";
 import macos from "@notnotype/nb-ui/themes/macos";
 
-installTheme(editorial);   // install ≠ activate: install many, activate one
+installTheme(nbook);   // install ≠ activate: install many, activate one
 installTheme(macos);
 
-const store = createThemeStore({storageKey: "my-app-theme", defaultId: "editorial"});
+const store = createThemeStore({storageKey: "my-app-theme", defaultId: "nbook"});
 provideThemeComponents(store.components);   // in the app root setup
 ```
 
-Five themes ship with the library: `editorial` (default), `macos`, `quiet`, `terminal`, `aurora`.
+Four themes ship with the library: `nbook` (default), `macos`, `editorial`, `aurora`.
 They all go through the same loader as a third-party theme — there is no privileged path.
+
+`nbook` is the product theme for long-form writing. It takes Apple's Liquid Glass layering rule —
+glass belongs to navigation and controls, never to content — and pushes the content side one step
+further: the manuscript is not merely opaque but paper, the one surface on screen that is warm,
+serif, and casts a shadow. Chrome floats over it as glass, blurred harder than macOS does, with
+edge refraction where the browser supports it. Its load-bearing inversion is that **in dark mode the
+manuscript is the brightest surface on screen**, not the darkest — a lamp falls on paper, so paper
+outranks the desk. Typography is set for Chinese: no negative tracking, one size step up from the
+Apple scale, and looser leading, because Han characters fill the em box where Latin lowercase
+does not.
+
+`macos` stays in the library as the reference implementation of the format — it exercises every
+extension point at once, so a theme author can read one package instead of four.
 
 **Running with no theme installed is a supported state**, not a degraded one: the bare `:root`
 defaults in `src/tokens.css` apply, so the UI works, it just has no design character.
 
 Every loader check rejects with a readable reason rather than degrading silently, and the manifest is
 pure data so a marketplace can index a theme without executing it. To write one, see
-[docs/authoring-themes.md](docs/authoring-themes.md).
+[docs/authoring-themes.md](docs/authoring-themes.md). For the design language behind the default
+theme — what is glass and what is never glass, the Chinese-typography rules, and a list of the traps
+that cost us a round each — see [docs/design-language.md](docs/design-language.md).

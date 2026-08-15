@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from "vue";
+import {onClickOutside} from "@vueuse/core";
+import {useAnchoredPopup} from "../../composables/useAnchoredPopup";
+import {NB_Z_INDEX} from "../../theme/z-index";
 import {useFormFieldContext} from "./form-field-context";
 import {
     TIME_PICKER_DEFAULT_STEP,
@@ -35,7 +38,12 @@ const field = useFormFieldContext();
 
 const open = ref(false);
 const draft = ref(props.modelValue ?? "");
+const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLInputElement | null>(null);
+/** 浮层外框：定位、点外面判定与外观都挂在它上面 */
+const popup = ref<HTMLElement | null>(null);
+/** 内部滚动区（role=listbox）。与外框分开是为了让滚动条与切口落在描边内侧，见 styles.css */
+const list = ref<HTMLElement | null>(null);
 /** Esc 要回滚到的值：在触发器获得焦点的那一刻记下 */
 const anchor = ref<string | undefined>(props.modelValue);
 
@@ -74,6 +82,45 @@ function close(): void {
     open.value = false;
     void focusTrigger();
 }
+
+/*
+ * 点外面关掉。这是「弹出层」这个形态自带的期待，不做的话点了别处它还开着，
+ * 用户只能再点回触发器——上一版就是这样。
+ *
+ * 与 Esc 刻意不同的两点：**不回滚值**（点外面是「就这样吧」，Esc 才是「算了」），
+ * **不抢回焦点**（用户刚点了别的东西，把焦点拽回来会跟他抢）。
+ *
+ * ignore 必须带上列表：它已经被传送到 body，DOM 上不再是 root 的后代，
+ * 不排除的话点一个候选项会先被判成「点了外面」。
+ */
+onClickOutside(
+    root,
+    () => {
+        open.value = false;
+    },
+    {ignore: [popup]},
+);
+
+const popupStyle = useAnchoredPopup(trigger, popup, open);
+
+/*
+ * 打开时把当前值滚进视野。
+ *
+ * 用 scrollTop 直接算，不用 scrollIntoView：后者会连带滚动**所有**可滚的祖先，
+ * 于是「点开一个下拉」变成「整页跳走」。这个坑在滚轮实现上更明显，两处同样处理。
+ */
+watch(open, async (isOpen) => {
+    if (!isOpen) {
+        return;
+    }
+    await nextTick();
+    const container = list.value;
+    const selected = container?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (container == null || selected == null) {
+        return;
+    }
+    container.scrollTop = selected.offsetTop - (container.clientHeight - selected.offsetHeight) / 2;
+});
 
 function onFocus(): void {
     anchor.value = props.modelValue;
@@ -137,7 +184,7 @@ function select(value: string): void {
 </script>
 
 <template>
-    <div class="nb-ui-time-picker relative" data-nb-time-picker="default">
+    <div ref="root" class="nb-ui-time-picker relative" data-nb-time-picker="default">
         <input
             ref="trigger"
             v-model="draft"
@@ -171,36 +218,96 @@ function select(value: string): void {
             @click="open = props.disabled ? false : true"
         />
 
-        <ul
-            v-if="open"
-            :id="listId"
-            role="listbox"
-            class="nb-ui-popover-surface absolute left-0 z-30 mt-1 max-h-60 w-full overflow-auto"
-            :style="{
-                borderRadius: 'var(--radius-panel)',
-                background: 'var(--overlay-surface)',
-                boxShadow: 'var(--elevation-popover)',
-                padding: 'var(--space-2)',
-            }"
-        >
-            <li
-                v-for="option in options"
-                :key="option"
-                role="option"
-                :aria-selected="option === props.modelValue"
-                class="cursor-pointer"
-                :style="{
-                    padding: 'var(--space-2) var(--space-4)',
-                    borderRadius: 'var(--radius-control)',
-                    fontSize: 'var(--text-sm)',
-                    fontFamily: 'var(--font-mono)',
-                    background: option === props.modelValue ? 'var(--accent-bg)' : 'transparent',
-                    color: option === props.modelValue ? 'var(--accent-text)' : 'var(--text-main)',
-                }"
-                @click="select(option)"
-            >
-                {{ option }}
-            </li>
-        </ul>
+        <!--
+            传送到 body。原地绝对定位的弹出层会被任何一个 overflow: hidden 的祖先切掉——
+            而面板为了圆角本来就得 overflow: hidden，这不是假想的情况。
+
+            外框 / 滚动区分两层：边框、圆角、面色、阴影、磨砂全部由 .nb-ui-popover-surface
+            一处给（不重写，重写等于把浮层外观从登记处偷偷分叉出去），滚动交给内部的
+            .nb-ui-popover-scroll。合成一层的话滚动条会画进圆角、首尾两项会被弧线削掉。
+        -->
+        <Teleport to="body">
+            <Transition name="nb-time-popup">
+                <div
+                    v-if="open"
+                    ref="popup"
+                    class="nb-ui-popover-surface overflow-hidden"
+                    :style="{...popupStyle, zIndex: String(NB_Z_INDEX.popover), padding: 'var(--space-2)'}"
+                >
+                    <ul
+                        ref="list"
+                        :id="listId"
+                        role="listbox"
+                        class="nb-ui-popover-scroll nb-ui-popover-scroll-fade max-h-60"
+                        :style="{borderRadius: `max(2px, calc(var(--radius-panel) - var(--space-2)))`}"
+                    >
+                        <!--
+                            外观全部走类，不写 inline style：inline 的优先级压过任何类，
+                            写在这里就再也做不出 :hover——上一版正是这样，一个「点得动但没有任何反馈」的列表。
+                            选中态也走类，理由相同：它要和 hover 在同一套层叠里比大小。
+                        -->
+                        <li
+                            v-for="option in options"
+                            :key="option"
+                            role="option"
+                            :aria-selected="option === props.modelValue"
+                            class="nb-time-option"
+                            :class="option === props.modelValue ? 'is-selected' : ''"
+                            @click="select(option)"
+                        >
+                            {{ option }}
+                        </li>
+                    </ul>
+                </div>
+            </Transition>
+        </Teleport>
     </div>
 </template>
+
+<style scoped>
+/*
+ * 入场 / 退场。浮层从触发器那儿「长出来」，所以缩放的原点在顶端而不是中心——
+ * 中心缩放会让浮层看起来是凭空浮现在半空中，而它明明贴着输入框。
+ *
+ * 时长走 --motion-fast：这是「一个下拉打开了」这种轻量位移，不是对话框那种场景切换。
+ * 三个时长在 prefers-reduced-motion 下被库归零（带 !important），所以这里不必自己再关一次。
+ */
+.nb-time-popup-enter-active,
+.nb-time-popup-leave-active {
+    transition:
+        opacity var(--motion-fast) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-standard);
+    transform-origin: top center;
+}
+
+.nb-time-popup-enter-from,
+.nb-time-popup-leave-to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+}
+
+.nb-time-option {
+    cursor: pointer;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-control);
+    font-size: var(--text-sm);
+    font-family: var(--font-mono);
+    color: var(--text-main);
+    background: transparent;
+    transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+/*
+ * :hover 而不是 :hover:not(.is-selected)：选中项也该给反馈。
+ * 选中态那条排在后面且同为单类选择器，所以它照样赢，hover 只在未选中的项上看得出来——
+ * 这正好是想要的：「当前值」不需要靠 hover 再强调一次。
+ */
+.nb-time-option:hover {
+    background: var(--bg-hover);
+}
+
+.nb-time-option.is-selected {
+    background: var(--accent-bg);
+    color: var(--accent-text);
+}
+</style>

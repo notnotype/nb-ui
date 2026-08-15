@@ -6,7 +6,7 @@ import {nbColorwayIds, nbColorwayMeta} from "../colorway/presets";
 import {NB_UI_VERSION} from "../version";
 import {NB_COMPONENT_CONTRACTS, isComponentKey, nbComponentKeys} from "./contracts";
 import {satisfiesRange} from "./semver-range";
-import {checkSvgDefs, mountSvgDefs, unmountSvgDefs} from "./svg-defs";
+import {checkSvgDefs, collectSvgDefsIds, mountSvgDefs, unmountSvgDefs} from "./svg-defs";
 import type {NbThemeManifest, NbThemeModule} from "./theme-manifest";
 import {nbReservedTokens} from "./tokens";
 
@@ -38,6 +38,8 @@ export type NbThemeInstallReason =
     | "colorway-mismatch"
     /** svgDefs 含白名单以外的标签、事件属性或外部引用 */
     | "unsafe-svg-defs"
+    /** svgDefs 里的 id 与另一套已装主题重名。id 是全文档级的，撞了会静默串用 */
+    | "svg-defs-id-collides"
     /** 已经装过同 id 的主题 */
     | "duplicate-id";
 
@@ -164,6 +166,41 @@ function validate(module: NbThemeModule): void {
         const rejection = checkSvgDefs(module.svgDefs);
         if (rejection !== null) {
             throw new NbThemeInstallError(id, "unsafe-svg-defs", rejection.message);
+        }
+        validateSvgDefsIds(id, module.svgDefs);
+    }
+}
+
+/**
+ * SVG 资源的 id 不得与另一套已装主题重名。
+ *
+ * 与「两套主题声明同一个 CSS 变量名」刚好相反，那一条是**允许**的：CSS 变量按特异性分胜负，
+ * 结果是确定的，而且重名本身是「配色契约漏了一个角色」的有用信号。SVG 的 id 没有这层机制——
+ * `url(#x)` 取文档里第一个匹配的元素，谁先装谁赢，且换个装载顺序结果就变。
+ *
+ * 现象会是「装了 macos 之后 nbook 的边缘折射变弱了」，浏览器不报任何错。所以这里拒绝装载，
+ * 并直接告诉作者该怎么改（加主题前缀），而不是留给他去猜。
+ */
+function validateSvgDefsIds(themeId: string, markup: string): void {
+    const incoming = collectSvgDefsIds(markup);
+    if (incoming.length === 0) {
+        return;
+    }
+
+    for (const theme of installed.values()) {
+        if (theme.svgDefs === undefined) {
+            continue;
+        }
+        const taken = new Set(collectSvgDefsIds(theme.svgDefs));
+        const collided = incoming.filter((id) => taken.has(id));
+        if (collided.length > 0) {
+            throw new NbThemeInstallError(
+                themeId,
+                "svg-defs-id-collides",
+                `svgDefs 里的 ${collided.join("、")} 与已装主题 "${theme.manifest.id}" 重名。`
+                    + `SVG 的 id 是全文档级的，重名时 url(#id) 会取先装的那一套且不报错。`
+                    + `请给 id 加上主题前缀，例如 "${themeId}-${collided[0]}"`,
+            );
         }
     }
 }

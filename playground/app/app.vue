@@ -17,6 +17,7 @@ onMounted(() => {
 
 const navItems = [
     {to: "/", label: "主题对照"},
+    {to: "/workbench", label: "工作台"},
     {to: "/components", label: "组件画廊"},
     {to: "/manual-import", label: "手动导入"},
 ];

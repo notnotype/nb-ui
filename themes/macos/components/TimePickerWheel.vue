@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from "vue";
+import {onClickOutside} from "@vueuse/core";
+import {useAnchoredPopup} from "../../../src/composables/useAnchoredPopup";
+import {NB_Z_INDEX} from "../../../src/theme/z-index";
 import {
     TIME_PICKER_DEFAULT_STEP,
     clampMinutes,
@@ -35,6 +38,8 @@ const props = withDefaults(defineProps<TimePickerProps>(), {
 const emit = defineEmits<TimePickerEmits>();
 
 const open = ref(false);
+const root = ref<HTMLElement | null>(null);
+const wheel = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
 /** Esc 要回滚到的值：在触发器获得焦点的那一刻记下 */
 const anchor = ref<string | undefined>(props.modelValue);
@@ -91,6 +96,23 @@ function close(): void {
     void focusTrigger();
 }
 
+/*
+ * 点外面关掉。与 Esc 刻意不同的两点：**不回滚值**（点外面是「就这样吧」，Esc 才是「算了」），
+ * **不抢回焦点**（用户刚点了别的东西，把焦点拽回来会跟他抢）。库默认实现同款。
+ *
+ * ignore 必须带上滚轮本体：它已经被传送到 body，DOM 上不再是 root 的后代，
+ * 不排除的话「先选小时再选分钟」会在选完小时那一下就被判成点了外面。
+ */
+onClickOutside(
+    root,
+    () => {
+        open.value = false;
+    },
+    {ignore: [wheel]},
+);
+
+const popupStyle = useAnchoredPopup(trigger, wheel, open);
+
 function onFocus(): void {
     anchor.value = props.modelValue;
 }
@@ -140,23 +162,39 @@ function pickMinute(minute: number): void {
     commit((activeHour.value ?? Math.floor(lowerBound.value / 60)) * 60 + minute);
 }
 
-/** 打开时把选中项滚到视野中央。滚动位置是派生的，所以每次打开都重算而不是记住 */
+/** 打开时把选中项滚到中央。滚动位置是派生的，所以每次打开都重算而不是记住 */
 const hourColumn = ref<HTMLElement | null>(null);
 const minuteColumn = ref<HTMLElement | null>(null);
+
+/*
+ * 直接算 scrollTop，**不用 scrollIntoView**。
+ *
+ * scrollIntoView 会连带滚动所有可滚的祖先，于是「点开一个时间选择器」变成「整页跳走」——
+ * 这是上一版最刺眼的毛病，而且越是把页面往下摆越明显。
+ *
+ * 能算得准的前提写在样式里：列的上下留白正好是「半个轮子减半个格子」，
+ * 所以第 0 项的 scrollTop 恰好是 0、最后一项恰好等于最大可滚距离，首尾都对得上中央的选中带。
+ */
+function centerSelected(column: HTMLElement | null): void {
+    const selected = column?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (column == null || selected == null) {
+        return;
+    }
+    column.scrollTop = selected.offsetTop - (column.clientHeight - selected.offsetHeight) / 2;
+}
 
 watch(open, async (isOpen) => {
     if (!isOpen) {
         return;
     }
     await nextTick();
-    for (const column of [hourColumn.value, minuteColumn.value]) {
-        column?.querySelector('[aria-selected="true"]')?.scrollIntoView({block: "center"});
-    }
+    centerSelected(hourColumn.value);
+    centerSelected(minuteColumn.value);
 });
 </script>
 
 <template>
-    <div class="relative" data-nb-time-picker="macos-wheel">
+    <div ref="root" class="relative" data-nb-time-picker="macos-wheel">
         <button
             ref="trigger"
             type="button"
@@ -189,95 +227,142 @@ watch(open, async (isOpen) => {
         </button>
 
         <!--
-            两根滚轮。玻璃走 --overlay-surface + --glass-blur-strong，与菜单/对话框同档：
-            这是导航层材料，浮在内容之上，符合「玻璃只给导航层」那条规则。
-        -->
-        <div
-            v-if="open"
-            :id="listId"
-            class="absolute left-0 z-30 flex overflow-hidden"
-            :style="{
-                marginTop: 'var(--space-2)',
-                borderRadius: 'var(--radius-panel)',
-                background: 'var(--overlay-surface)',
-                backdropFilter: 'var(--glass-blur-strong)',
-                WebkitBackdropFilter: 'var(--glass-blur-strong)',
-                boxShadow: 'var(--elevation-popover)',
-                border: 'var(--border-w) solid var(--panel-outline)',
-            }"
-        >
-            <ul
-                ref="hourColumn"
-                role="listbox"
-                aria-label="小时"
-                class="nb-wheel-column h-40 overflow-y-auto"
-                :style="{scrollSnapType: 'y mandatory', padding: 'var(--space-4) var(--space-2)'}"
-            >
-                <li
-                    v-for="hour in hours"
-                    :key="hour"
-                    role="option"
-                    :aria-selected="hour === activeHour"
-                    class="cursor-pointer text-center"
-                    :style="{
-                        scrollSnapAlign: 'center',
-                        minWidth: '3.5rem',
-                        padding: 'var(--space-2) var(--space-4)',
-                        borderRadius: 'var(--radius-pill)',
-                        fontSize: 'var(--text-md)',
-                        fontFamily: 'var(--font-mono)',
-                        background: hour === activeHour ? 'var(--accent-bg)' : 'transparent',
-                        color: hour === activeHour ? 'var(--accent-text)' : 'var(--text-secondary)',
-                    }"
-                    @click="pickHour(hour)"
-                >
-                    {{ String(hour).padStart(2, "0") }}
-                </li>
-            </ul>
+            两根滚轮。传送到 body：原地绝对定位会被任何一个 overflow: hidden 的祖先切掉，
+            而面板为了圆角本来就得 overflow: hidden——上一版在对照页里就只露出顶上一条边。
 
-            <ul
-                ref="minuteColumn"
-                role="listbox"
-                aria-label="分钟"
-                class="nb-wheel-column h-40 overflow-y-auto"
-                :style="{
-                    scrollSnapType: 'y mandatory',
-                    padding: 'var(--space-4) var(--space-2)',
-                    borderLeft: 'var(--border-w) solid var(--divider)',
-                }"
+            外观（磨砂、圆角、描边、阴影）全部由 .nb-ui-popover-surface 一处给，
+            不在这里重写——菜单、对话框、下拉都从那个登记处取，滚轮没有理由自己分叉。
+        -->
+        <Teleport to="body">
+            <div
+                v-if="open"
+                ref="wheel"
+                :id="listId"
+                class="nb-wheel flex overflow-hidden nb-ui-popover-surface"
+                :style="{...popupStyle, zIndex: String(NB_Z_INDEX.popover)}"
             >
-                <li
-                    v-for="minute in minutes"
-                    :key="minute"
-                    role="option"
-                    :aria-selected="minute === activeMinute"
-                    class="cursor-pointer text-center"
-                    :style="{
-                        scrollSnapAlign: 'center',
-                        minWidth: '3.5rem',
-                        padding: 'var(--space-2) var(--space-4)',
-                        borderRadius: 'var(--radius-pill)',
-                        fontSize: 'var(--text-md)',
-                        fontFamily: 'var(--font-mono)',
-                        background: minute === activeMinute ? 'var(--accent-bg)' : 'transparent',
-                        color: minute === activeMinute ? 'var(--accent-text)' : 'var(--text-secondary)',
-                    }"
-                    @click="pickMinute(minute)"
+                <!--
+                    中央的选中带。iOS 滚轮靠它 + 上下渐隐来表达「转到哪儿算哪儿」，
+                    没有这两样就只是两列可以滚的文字。放在列前面并让列 position: relative，
+                    带就压在数字底下而不是盖在上面。
+                -->
+                <span class="nb-wheel-band" aria-hidden="true"></span>
+
+                <ul
+                    ref="hourColumn"
+                    role="listbox"
+                    aria-label="小时"
+                    class="nb-wheel-column"
                 >
-                    {{ String(minute).padStart(2, "0") }}
-                </li>
-            </ul>
-        </div>
+                    <li
+                        v-for="hour in hours"
+                        :key="hour"
+                        role="option"
+                        :aria-selected="hour === activeHour"
+                        class="nb-wheel-item cursor-pointer"
+                        :style="{
+                            minWidth: '3.5rem',
+                            paddingInline: 'var(--space-4)',
+                            fontSize: 'var(--text-md)',
+                            fontFamily: 'var(--font-mono)',
+                            fontWeight: hour === activeHour ? '600' : '400',
+                            color: hour === activeHour ? 'var(--text-main)' : 'var(--text-secondary)',
+                        }"
+                        @click="pickHour(hour)"
+                    >
+                        {{ String(hour).padStart(2, "0") }}
+                    </li>
+                </ul>
+
+                <ul
+                    ref="minuteColumn"
+                    role="listbox"
+                    aria-label="分钟"
+                    class="nb-wheel-column"
+                    :style="{borderLeft: 'var(--border-w) solid var(--divider)'}"
+                >
+                    <li
+                        v-for="minute in minutes"
+                        :key="minute"
+                        role="option"
+                        :aria-selected="minute === activeMinute"
+                        class="nb-wheel-item cursor-pointer"
+                        :style="{
+                            minWidth: '3.5rem',
+                            paddingInline: 'var(--space-4)',
+                            fontSize: 'var(--text-md)',
+                            fontFamily: 'var(--font-mono)',
+                            fontWeight: minute === activeMinute ? '600' : '400',
+                            color: minute === activeMinute ? 'var(--text-main)' : 'var(--text-secondary)',
+                        }"
+                        @click="pickMinute(minute)"
+                    >
+                        {{ String(minute).padStart(2, "0") }}
+                    </li>
+                </ul>
+            </div>
+        </Teleport>
     </div>
 </template>
 
 <style scoped>
-/* 滚轮不显示滚动条：条会破坏「一根轮子」的隐喻，且两列各一条会挤掉数字的位置 */
+/*
+ * 滚轮的几何。三个数互相咬死，改一个必须一起改：
+ *   --wheel-h    一根轮子露出多高
+ *   --wheel-item 一格多高（跟控件高度同档，这样轮子和触发器是同一套刻度）
+ *   --wheel-pad  上下留白 = 半个轮子 − 半个格子
+ *
+ * --wheel-pad 不是随手给的 padding：只有正好这个值，首项和末项才能滚到轮子中央。
+ * 给小了，第一项永远对不上选中带，用户会看到「选中的是这个、亮的是那个」。
+ */
+.nb-wheel {
+    --wheel-h: 10rem;
+    --wheel-item: var(--control-h-md);
+    --wheel-pad: calc((var(--wheel-h) - var(--wheel-item)) / 2);
+}
+
 .nb-wheel-column {
+    position: relative;
+    height: var(--wheel-h);
+    padding-block: var(--wheel-pad);
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    /* 条会破坏「一根轮子」的隐喻，且两列各一条会挤掉数字的位置 */
     scrollbar-width: none;
+    /* 上下渐隐。用 mask 而不是叠两块渐变色块：渐变块得知道背后是什么颜色，
+       而这是块玻璃，背后是什么取决于页面——mask 直接抠透明度，与底色无关 */
+    mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 70%, transparent 100%);
 }
 
 .nb-wheel-column::-webkit-scrollbar {
     display: none;
+}
+
+.nb-wheel-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--wheel-item);
+    scroll-snap-align: center;
+}
+
+.nb-wheel-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--wheel-item);
+    transform: translateY(-50%);
+    pointer-events: none;
+    border-block: var(--border-w) solid var(--divider);
+    background: color-mix(in srgb, var(--text-main) 6%, transparent);
+}
+
+/* 渐隐是靠 mask 做的，而 mask 本身就是一种「看不见的动效」：
+   关掉透明度偏好时把它一起收掉，否则轮子上下两端的字会永远是半透明的 */
+@media (prefers-reduced-transparency: reduce) {
+    .nb-wheel-column {
+        mask-image: none;
+    }
 }
 </style>

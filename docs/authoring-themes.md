@@ -21,6 +21,10 @@
 
 下面讲第一档和第二档。
 
+本文讲的是**格式**：能改什么、怎么装、装不上时看哪里。至于产品默认主题为什么长成那样、
+哪些做法已经被实测证伪，见 [设计语言](./design-language.md)——那篇的「踩过的坑」一节
+适用于任何一套主题，不只默认那套。
+
 ## 一个最小主题
 
 ```
@@ -80,7 +84,8 @@ installTheme(myTheme);
 「装了 N 套、激活 1 套」是常态。
 
 `themes/editorial/` 就是这个形态的实物：一个 12 行的 manifest 加一份 vars.css，没有别的。
-它是 nb-ui 的一方默认主题，但走的是**和第三方完全相同的装载路径**，没有任何捷径。
+它是 nb-ui 的一方主题，但走的是**和第三方完全相同的装载路径**，没有任何捷径——
+默认主题（`nbook`）也一样。
 
 ## manifest 为什么必须是纯数据
 
@@ -106,11 +111,22 @@ installTheme(myTheme);
 - 装饰：`--surface-raise` `--inset-shadow` `--elevation-raised/popover/dialog` `--focus-ring`
 - 动效：`--motion-fast` `--motion-base` `--motion-enter` `--ease-standard`
 - **角色映射**：`--control-surface` `--button-surface` `--panel-surface` `--sidebar-surface`
-  `--toolbar-surface` `--overlay-surface` `--strip-surface` `--divider` 及对应的 `-outline`
+  `--toolbar-surface` `--overlay-surface` `--overlay-blur` `--strip-surface` `--divider` 及对应的 `-outline`
 
 角色映射这一层最容易被忽略：控件的面用哪个配色变量、描边用不用色、分隔靠线还是靠底色，
-这些是**主题决策不是颜色决策**。`themes/quiet/` 整套主题就是靠它表达的——按钮完全透明、
-面板不描边——一行组件代码都没改。
+这些是**主题决策不是颜色决策**。一整套「界面退场」的低 chrome 风格可以只靠它表达，
+一行组件代码都不用改：
+
+```css
+:root[data-nb-theme="quiet"] {
+    --button-surface: transparent;   /* 按钮平时不显形，hover 才有底 */
+    --button-outline: transparent;
+    --control-surface: transparent;
+    --panel-outline: transparent;    /* 面板不描边，靠留白分层 */
+    --divider: transparent;
+    --elevation-raised: none;
+}
+```
 
 **新增变量**——主题层没有的东西，在 manifest 的 `declares` 里声明。每一项**必须自带 fallback**：
 
@@ -192,11 +208,15 @@ export default {
 
 `defaultColorway` 是**默认值不是约束**——用户仍可任选任何配色。
 
-配色 id 不能与内置的五套（`sepia` `light` `dark` `midnight` `slate`）重名，
-否则「切到 dark」在装不装这套主题时会是两种颜色，用户无从知道为什么。加个主题前缀即可。
+但它的 `light` 槽有一条硬约束：**库内置配色只有 `dark` 一套**，所以想填 `light` 槽就必须
+自带一套亮色配色，否则加载器会以 `colorway-mismatch` 拒绝装载。
 
-从内置配色 spread 出来只改几项是推荐做法——自带配色是为了修正冲突（`macos` 的玻璃在
+配色 id 不能与内置的 `dark` 重名，否则「切到 dark」在装不装这套主题时会是两种颜色，
+用户无从知道为什么。加个主题前缀即可。
+
+暗色可以从 `nbColorways.dark` spread 出来只改几项——自带配色是为了修正冲突（`macos` 的玻璃在
 通用 dark 的面色下会发灰），不是为了重造一份 33 色，从零手写只会让两份色值各自漂移。
+亮色没有可继承的基，只能给全 33 个（`themes/macos/colorways.ts` 就是这么写的）。
 
 ## 静态资源（SVG）
 
@@ -291,6 +311,7 @@ runTimePickerContract("my-wheel", MyTimePicker);
 | `override-mismatch` | manifest 与入口对不上（声明了没实现，或实现了没声明） |
 | `colorway-mismatch` | 自带配色对不上，或 `defaultColorway` 指向不存在 / 明暗不符的配色 |
 | `unsafe-svg-defs` | `svgDefs` 含白名单以外的标签、事件属性或外部引用 |
+| `svg-defs-id-collides` | `svgDefs` 里的 id 与另一套已装主题重名。SVG 的 id 是全文档级的，`url(#id)` 会取先装的那一套且不报错，所以每套主题的 id 都要带自己的前缀 |
 | `duplicate-id` | 同 id 的主题已经装过 |
 
 ## 实物参照
@@ -298,7 +319,6 @@ runTimePickerContract("my-wheel", MyTimePicker);
 | 包 | 演示了什么 |
 | --- | --- |
 | `themes/editorial/` | 最小主题：零新增变量、零配色、零资源、零覆盖 |
-| `themes/quiet/` | 只靠角色映射表达「界面退场」，不改任何组件 |
-| `themes/terminal/` | 密度走到另一个极端 |
 | `themes/aurora/` | 新增一个变量并带 fallback |
-| `themes/macos/` | 格式天花板：8 个新变量、自带亮暗两套配色、SVG 资源、覆盖一个组件 |
+| `themes/macos/` | 格式天花板：10 个新变量、自带亮暗两套配色、SVG 资源、覆盖一个组件、把窗口左上角判给侧栏 |
+| `themes/nbook/` | 产品默认主题：从 `macos` 衍生，17 个新变量、自带亮暗两套配色、自带 SVG 资源。示范两件事——① 「主题的论点写在变量里」：「稿面比桌面亮」不是写死一个亮色值，而是 `--page-surface` 取 `--bg-panel`，再由配色表保证 panel 恒亮于 main，所以换任何配色这条都成立；② **衍生主题是同级不是继承**，两套各自自包含，删掉任一套另一套照常装载 |

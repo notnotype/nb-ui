@@ -72,23 +72,41 @@
  *   ① 半透明的 tint          —— 没有它 backdrop-filter 看不见
  *   ② backdrop-filter        —— blur + 提饱和 + 提亮
  *   ③ 边缘折射 lensing       —— @supports 渐进增强，只有 Chromium 吃 url() backdrop-filter
- *   ④ 镜面高光 rim           —— ::after 上的渐变描边，替代固定白边
- * 非玻璃主题下这四个变量全是 none，整个类是惰性的，不额外付出合成代价。
+ *   ④ 镜面高光 rim           —— 见下面的 .sc-rim，**单独一个类**
+ * 非玻璃主题下这些变量全是 none，整个类是惰性的，不额外付出合成代价。
+ *
+ * ③④ 与 ①② 分成两个类，是上一版的实测教训：高光原本挂在 .sc-glass 上，于是工具栏和侧栏
+ * 各画了一圈自己的方角高光，而它们在 18px 圆角 + overflow: hidden 的窗口里，
+ * 高光在圆角处被斜切成一段（四角放大截图已证实）。概念上也错了——Apple 的玻璃是一块
+ * 有自己轮廓的浮起形状，贴在它内部的分区不是各自一块玻璃。
  */
 .sc-glass {
-    position: relative;
-    isolation: isolate;
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
 }
 
-/* 镜面高光画在独立层上：只描边缘（mask 挖空内部），所以整面不会发白。
-   固定白边在浅底上会消失、在深底上会过亮，也表达不了光源方向——这是常见的走样点。 */
-.sc-glass::after {
+/*
+ * 镜面高光：只发给**整块**玻璃（窗口、菜单、对话框），不发给贴在里面的分区。
+ * 只描边缘（mask 挖空内部），所以整面不会发白。固定白边在浅底上会消失、在深底上会过亮，
+ * 也表达不了光源方向——这是常见的走样点。
+ *
+ * 刻意不给 z-index、也不给宿主 isolation: isolate 来收敛这个伪元素：靠「定位元素默认画在
+ * 流内非定位兄弟之上」这一条就够了，多一个层叠上下文只会多一处要维护的约束。
+ *
+ * 顺带纠正一条容易记反的事：按 Filter Effects Level 2 §3，isolation **不在** backdrop root
+ * 的触发清单里（清单是根元素、filter、opacity<1、mask*、clip-path、backdrop-filter、
+ * mix-blend-mode、will-change）。规范还特意注明 backdrop root 的触发面比层叠上下文窄——
+ * z-index、fixed/sticky、transform 都不触发。真正会切断后代取样的是 backdrop-filter 本身，
+ * 见 Dialog.vue 里遮罩与面板必须平级的那一处。（该规范目前是 editors' draft。）
+ */
+.sc-rim {
+    position: relative;
+}
+
+.sc-rim::after {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: 1;
     pointer-events: none;
     border-radius: inherit;
     background: var(--glass-rim);
@@ -179,12 +197,21 @@
 }
 
 /* ── 按钮 ─────────────────────────────────────────────────────────────────── */
+/*
+ * min-width 是**成组按钮**的规矩，不是装饰：一排按钮里 2 字标签比 3 字标签窄一截，
+ * 整排看起来是参差的，用户读到的就是「这两个按钮大小不一样」。
+ * macOS 的推动按钮也有最小宽度，短标签不会被挤成一个小方块。
+ *
+ * 倍数挂在控件高上，所以主题改密度时按钮跟着走，不需要另记一个数
+ *（本文件不许出现字面 px，见文件头）。2.1 是让 2 字标签正好追平 3 字标签的那一档。
+ */
 .sc-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-3);
     height: var(--control-h-md);
+    min-width: calc(var(--control-h-md) * 2.1);
     padding-inline: var(--control-px);
     border: var(--border-w) solid var(--button-outline);
     border-radius: var(--radius-control);
@@ -266,12 +293,14 @@
 
 .sc-btn--sm {
     height: var(--control-h-sm);
+    min-width: calc(var(--control-h-sm) * 2.1);
     font-size: var(--text-xs);
     padding-inline: calc(var(--control-px) * 0.75);
 }
 
 .sc-btn--lg {
     height: var(--control-h-lg);
+    min-width: calc(var(--control-h-lg) * 2.1);
     border-radius: var(--radius-control-lg);
     font-size: var(--text-md);
     padding-inline: calc(var(--control-px) * 1.4);
@@ -643,14 +672,13 @@
     gap: var(--space-4);
     height: var(--control-h-sm);
     padding-inline: var(--space-4);
-    /* 同心律：子半径 = 父半径 − padding。Apple 的几何规则，嵌套形状共享视觉中心，
-       否则内层圆角看起来会「偏心」。 */
+    /* 同心律：嵌套形状的圆角随层次递减，否则内层圆角看起来会「偏心」。Apple 的官方落点是
+       UIKit 的 containerConcentricRadius 与 SwiftUI 的 ConcentricRectangle（半径按容器几何
+       自动算），但「子半径 = 父半径 − padding」这个公式**不是 HIG 原文**，只是够用的近似。 */
     border-radius: max(2px, calc(var(--radius-panel) - var(--space-2)));
     color: var(--text-secondary);
     font-size: var(--text-sm);
     cursor: pointer;
-    position: relative;
-    z-index: 2;
 }
 
 .sc-popover__item:hover {
@@ -667,19 +695,25 @@
     width: 100%;
 }
 
-.sc-dialog__head,
-.sc-dialog__body,
-.sc-dialog__foot {
-    position: relative;
-    z-index: 2;
-}
-
+/*
+ * 头尾两条边栏的高度由**里面最高的那个控件**决定，不是由 padding 决定。
+ * 原来 padding 给到 --space-5（12px）、关闭按钮又是 --control-h-md（34px），
+ * 于是标题栏 59px——比它托着的那行 14px 标题高出四倍，整个对话框显得头重脚轻。
+ *
+ * 改法是两头一起收：padding 降一档，关闭按钮换 sm 档（它只是个图标，不需要主操作的点击面积）。
+ * 标题栏因此 45px、按钮栏 51px，按钮栏仍比标题栏高一点——那是对的，它托着的是真正的操作。
+ */
 .sc-dialog__head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--space-5) var(--panel-p);
+    padding: var(--space-4) var(--panel-p);
     border-bottom: var(--border-w) solid var(--divider);
+}
+
+.sc-dialog__head .sc-icon-btn {
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
 }
 
 .sc-dialog__body {
@@ -691,9 +725,20 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--space-4);
-    padding: var(--space-5) var(--panel-p);
+    padding: var(--space-4) var(--panel-p);
     border-top: var(--border-w) solid var(--divider);
     background: var(--strip-surface);
+}
+
+/*
+ * 对话框按钮比一般按钮再宽一档，且**彼此等宽**。
+ *
+ * 「取消」两个字、「放弃修改」四个字，按内容撑开就是 58px 对 86px——并排摆着一眼就看出
+ * 一个宽一个窄，读起来像两种控件。对话框是要用户做决定的地方，两个选项在视觉上应当对等，
+ * 宽度差会把注意力偏向更大的那个。这一档取值以最长的那个标签为准。
+ */
+.sc-dialog__foot .sc-btn {
+    min-width: calc(var(--control-h-md) * 2.6);
 }
 
 .sc-tooltip {

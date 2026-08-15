@@ -54,6 +54,16 @@ const activeChapterId = ref("c12");
 /** 组件覆盖探针的 v-model。契约里 modelValue 是 "HH:mm" 字符串，不是 Date */
 const reminderAt = ref<string | undefined>("09:30");
 
+/** 下拉的 v-model。这一处是真组件，用来看浮层有没有吃到主题的玻璃 */
+const pickedFormat = ref("markdown");
+const formatOptions = [
+    {label: "Markdown（.md）", value: "markdown"},
+    {label: "纯文本（.txt）", value: "text"},
+    {label: "Word 文档（.docx）", value: "docx"},
+    {label: "EPUB 电子书", value: "epub"},
+    {label: "PDF（暂不可用）", value: "pdf", disabled: true},
+];
+
 const chapters = [
     {id: "c10", label: "第 10 章 · 潮线", state: "done"},
     {id: "c11", label: "第 11 章 · 无人接听", state: "done"},
@@ -118,8 +128,11 @@ const badges = [
                 <!--
                     窗口构造刻意照着真实 macOS 窗口来：工具栏和侧栏是导航层（玻璃，透出窗体底纹），
                     内容区是内容层（实心）。玻璃主题之外这些类是惰性的，看起来和原来一样。
+
+                    镜面高光（sc-rim）挂在**窗口**上而不是各个分区上：一块玻璃的边属于整块玻璃。
+                    挂到分区上会得到几圈方角高光，在窗口的圆角处被斜切——上一版就是这个毛病。
                 -->
-                <div class="sc-window">
+                <div class="sc-window sc-rim">
                     <div class="sc-toolbar sc-glass">
                         <div class="sc-seg" role="group">
                             <button
@@ -274,10 +287,12 @@ const badges = [
                         <div class="sc-panel__head"><span class="sc-title">输入与选择</span></div>
                         <div class="sc-panel__body">
                             <input class="sc-input" placeholder="常态 · placeholder" />
-                            <select class="sc-select">
-                                <option>下拉选择</option>
-                                <option>第二项</option>
-                            </select>
+                            <!--
+                                这一处是**真的 nb-ui 组件**，不是 showcase 手写标记。
+                                原来是原生 <select>，弹出列表由操作系统绘制，主题一点也够不着。
+                                摆在这里就是为了能点开看浮层是不是吃到了主题的玻璃。
+                            -->
+                            <FormSelect v-model="pickedFormat" :options="formatOptions" />
                             <div class="flex flex-wrap items-center gap-3">
                                 <span class="sc-kbd">⌘</span><span class="sc-kbd">K</span>
                                 <span class="sc-muted">键帽借用控件描边与凹凸配方</span>
@@ -338,7 +353,7 @@ const badges = [
                         </table>
                     </div>
 
-                    <div class="sc-popover sc-glass sc-glass--strong absolute left-[22%] top-8 z-10 w-56">
+                    <div class="sc-popover sc-glass sc-glass--strong sc-rim absolute left-[22%] top-8 z-10 w-56">
                         <div class="sc-popover__item"><span class="i-lucide-copy h-4 w-4"></span>复制</div>
                         <div class="sc-popover__item"><span class="i-lucide-download h-4 w-4"></span>导出</div>
                         <div class="sc-popover__item" style="color: var(--status-danger)">
@@ -355,7 +370,7 @@ const badges = [
                     </div>
                 </div>
 
-                <div class="sc-dialog sc-glass sc-glass--strong" style="max-width: 460px">
+                <div class="sc-dialog sc-glass sc-glass--strong sc-rim" style="max-width: 460px">
                     <div class="sc-dialog__head">
                         <span class="sc-title">放弃本次修改？</span>
                         <button class="sc-icon-btn"><span class="i-lucide-x h-4 w-4"></span></button>

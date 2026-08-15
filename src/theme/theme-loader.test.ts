@@ -166,6 +166,31 @@ describe("nb-ui theme loader rejections", () => {
         expect(() => installTheme(themeModule())).toThrow(/同名主题已经装过/);
     });
 
+    /*
+     * SVG 的 id 是全文档级的：装载器按主题 id 分隐藏容器，但容器不隔离 id。
+     * 两套主题都定义 <filter id="lens"> 时 url(#lens) 取先装的那一个，浏览器不报任何错，
+     * 现象是「装了 A 之后 B 的折射强度变了」，没有线索指回主题。所以在装载时就拒。
+     *
+     * 与「两套主题声明同一个 CSS 变量名」刚好相反，那一条是允许的：CSS 变量按特异性分胜负，
+     * 结果确定，且重名本身是「配色契约漏了个角色」的有用信号。
+     */
+    it("rejects an svg defs id another installed theme already owns", () => {
+        const defs = '<filter id="lens"><feGaussianBlur stdDeviation="2" /></filter>';
+        installTheme(themeModule({id: "first"}, {svgDefs: defs}));
+
+        expect(() => installTheme(themeModule({id: "second"}, {svgDefs: defs}))).toThrow(/与已装主题 "first" 重名/);
+        expect(getInstalledThemes()).toHaveLength(1);
+    });
+
+    it("lets a theme keep its own svg defs ids after another theme is uninstalled", () => {
+        // 拒绝的是并存，不是这个 id 本身——卸掉占用方之后应该装得上
+        const defs = '<filter id="lens"><feGaussianBlur stdDeviation="2" /></filter>';
+        installTheme(themeModule({id: "first"}, {svgDefs: defs}));
+        uninstallTheme("first");
+
+        expect(() => installTheme(themeModule({id: "second"}, {svgDefs: defs}))).not.toThrow();
+    });
+
     // 与 override-mismatch 同源：manifest 说有两套配色而实际只有一套，市场页展示的就是假的
     it("rejects a manifest and entry that disagree about colorways", () => {
         expect(() => installTheme(themeModule({providesColorways: ["probe-dark"]}))).toThrow(
@@ -210,7 +235,7 @@ describe("nb-ui theme loader rejections", () => {
     });
 
     it("rejects a defaultColorway that points at nothing, or at the wrong appearance", () => {
-        expect(() => installTheme(themeModule({defaultColorway: {light: "sepia", dark: "nope"}}))).toThrow(
+        expect(() => installTheme(themeModule({defaultColorway: {light: "nope", dark: "dark"}}))).toThrow(
             /既不在本主题自带的配色里，也不是内置配色/,
         );
 
@@ -220,8 +245,21 @@ describe("nb-ui theme loader rejections", () => {
         );
     });
 
-    it("accepts a defaultColorway pointing at built-in colorways", () => {
-        // 自带配色是可选的：主题完全可以只推荐内置配色
-        expect(() => installTheme(themeModule({defaultColorway: {light: "sepia", dark: "midnight"}}))).not.toThrow();
+    it("accepts a defaultColorway mixing the built-in dark with the theme's own light", () => {
+        /*
+         * 内置配色只剩 dark 一套（两套亮色 sepia / light 已下线），所以 light 槽只能指向
+         * 主题自带的配色。这就是「主题自带配色」这个扩展点从可选变成必需的那一刻。
+         */
+        expect(() =>
+            installTheme(
+                themeModule(
+                    {providesColorways: ["probe-light"], defaultColorway: {light: "probe-light", dark: "dark"}},
+                    {
+                        colorways: {"probe-light": {"--bg-main": "#fff"}},
+                        colorwayMeta: {"probe-light": {label: "Probe Light", appearance: "light"}},
+                    },
+                ),
+            ),
+        ).not.toThrow();
     });
 });

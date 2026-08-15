@@ -76,7 +76,18 @@ const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warnin
 </script>
 
 <template>
-    <main class="p-6 text-[var(--text-main)]">
+    <!--
+        铺一层窗体底纹。玻璃需要「背后有东西」才看得见：这一页原本是一片纯色 --bg-main，
+        浮层再怎么磨砂也是把纯色糊成纯色，看起来就跟没开一样。
+        非玻璃主题下 --window-backdrop 为 none，这一句是惰性的。
+
+        底纹挂在页面上而不是 app.vue 的外壳上：外壳刻意不吃主题变量（见那边的注释），
+        切主题时它要保持不动，变化才归因得到内容区。
+    -->
+    <main
+        class="p-6 text-[var(--text-main)]"
+        style="background-image: var(--window-backdrop, none); background-attachment: fixed"
+    >
         <section class="mx-auto max-w-5xl space-y-6">
             <header>
                 <h1 class="text-2xl font-semibold">组件画廊（改造前）</h1>

@@ -1,5 +1,6 @@
 import {mount} from "@vue/test-utils";
 import {describe, expect, it, vi} from "vitest";
+import {nextTick} from "vue";
 import Button from "./controls/Button.vue";
 import IconButton from "./controls/IconButton.vue";
 import Pagination from "./controls/Pagination.vue";
@@ -9,6 +10,7 @@ import Tabs from "./controls/Tabs.vue";
 import {paginationRange} from "./controls/pagination-range";
 import Badge from "./display/Badge.vue";
 import Table from "./display/Table.vue";
+import Dialog from "./feedback/Dialog.vue";
 import Notification from "./feedback/Notification.vue";
 import NotificationViewport from "./feedback/NotificationViewport.vue";
 import {clampMenuPosition, computeSubmenuPosition} from "./feedback/context-menu-position";
@@ -17,6 +19,7 @@ import {moveHighlight} from "./form/option-highlight";
 import FormCheckbox from "./form/FormCheckbox.vue";
 import FormField from "./form/FormField.vue";
 import FormInput from "./form/FormInput.vue";
+import FormSelect from "./form/FormSelect.vue";
 import TagInput from "./form/TagInput.vue";
 import Panel from "./layout/Panel.vue";
 import {useNotification} from "../composables/useNotification";
@@ -211,6 +214,136 @@ describe("nb-ui components", () => {
 
         expect(input.attributes("aria-invalid")).toBe("true");
         expect(input.classes()).toContain("nb-ui-control-invalid");
+    });
+
+    /*
+     * FormSelect 从原生 <select> 换成 Reka Select 原语（Task 146 批 4）。
+     * 原生 select 的弹出列表由操作系统绘制，任何 CSS 都够不着，主题只能做到控件本身为止。
+     *
+     * 换实现最容易悄悄丢掉的是**契约**，所以这几条盯的都是契约不是外观：
+     * 触发器仍然接 FormField 的 id / describedby / invalid，仍然吐 update:modelValue，
+     * 且弹出层必须是页面内的 DOM——那正是原生实现做不到的那件事。
+     */
+    describe("form select", () => {
+        it("no longer renders a native select the theme cannot reach into", () => {
+            const wrapper = mount(FormSelect, {
+                props: {modelValue: "md", options: [{label: "Markdown", value: "md"}]},
+            });
+
+            expect(wrapper.find("select").exists()).toBe(false);
+            // 触发器仍是可聚焦的按钮语义，键盘用户拿得到
+            expect(wrapper.get("[role='combobox']").attributes("aria-expanded")).toBeDefined();
+        });
+
+        it("shows the label of the current value rather than the raw value", () => {
+            const wrapper = mount(FormSelect, {
+                props: {
+                    modelValue: "docx",
+                    options: [
+                        {label: "Markdown（.md）", value: "md"},
+                        {label: "Word 文档（.docx）", value: "docx"},
+                    ],
+                },
+            });
+
+            expect(wrapper.text()).toContain("Word 文档（.docx）");
+            expect(wrapper.text()).not.toContain("Markdown（.md）");
+        });
+
+        it("renders every option's label once the list is open", async () => {
+            /*
+             * 这条盯的是一处真回归：`<SelectItemText />` 写成自闭合就等于把每一项都渲染成空白。
+             * 关着的时候一切正常——触发器上的当前值是组件自己从 options 算的——所以
+             * 上面那几条契约用例全绿，点开才发现列表是一片空的，只剩勾选标记。
+             *
+             * 教训是断言面：**只测关着的状态测不出弹出层**。弹出层被 portal 到 body，
+             * 所以要 attachTo 并从 document 查，从 wrapper 查是查不到的。
+             */
+            const wrapper = mount(FormSelect, {
+                props: {
+                    modelValue: "md",
+                    options: [
+                        {label: "Markdown（.md）", value: "md"},
+                        {label: "纯文本（.txt）", value: "txt"},
+                        {label: "PDF（暂不可用）", value: "pdf", disabled: true},
+                    ],
+                },
+                attachTo: document.body,
+            });
+
+            await wrapper.get("[role='combobox']").trigger("keydown", {key: "Enter"});
+            await nextTick();
+            await nextTick();
+
+            const labels = [...document.querySelectorAll("[role='option']")].map(
+                (option) => option.textContent?.trim() ?? "",
+            );
+
+            expect(labels).toEqual(["Markdown（.md）", "纯文本（.txt）", "PDF（暂不可用）"]);
+            wrapper.unmount();
+        });
+
+        it("leaves the page scrollable and clickable while the list is open", async () => {
+            /*
+             * Reka 的 Select 默认按**模态**浮层处理：`bodyLock` 与 `disableOutsidePointerEvents`
+             * 的默认值都是 true，开着的时候往 body 上写 `overflow: hidden` 和 `pointer-events: none`。
+             * 用户看到的就是「下拉一打开，整页就滚不动了，别的地方也点不动」。
+             *
+             * 两个属性各管一半，所以这里两条都断言：只关一个是半吊子。
+             * 这条盯的是真回归——把模板里那两个 :body-lock="false" / :disable-outside-pointer-events="false"
+             * 任意删掉一个，它就红。
+             */
+            const wrapper = mount(FormSelect, {
+                props: {
+                    modelValue: "md",
+                    options: [
+                        {label: "Markdown（.md）", value: "md"},
+                        {label: "纯文本（.txt）", value: "txt"},
+                    ],
+                },
+                attachTo: document.body,
+            });
+
+            await wrapper.get("[role='combobox']").trigger("keydown", {key: "Enter"});
+            await nextTick();
+            await nextTick();
+
+            // 先确认真的开着，否则下面两条会在「根本没打开」的情况下假绿
+            expect(document.querySelectorAll("[role='option']").length).toBe(2);
+            expect(document.body.style.overflow).toBe("");
+            expect(document.body.style.pointerEvents).toBe("");
+            wrapper.unmount();
+        });
+
+        it("keeps wiring itself to the surrounding form field", () => {
+            const wrapper = mount({
+                components: {FormField, FormSelect},
+                data: () => ({value: "md"}),
+                template: `
+                    <FormField label="导出格式" error="必填">
+                        <FormSelect v-model="value" name="format" :options="[{label: 'Markdown', value: 'md'}]" />
+                    </FormField>
+                `,
+            });
+            const trigger = wrapper.get("[role='combobox']");
+
+            expect(trigger.attributes("aria-invalid")).toBe("true");
+            expect(trigger.classes()).toContain("nb-ui-control-invalid");
+            expect(trigger.attributes("id")).toBe(wrapper.get("label").attributes("for"));
+        });
+
+        it("emits a string when the value changes, never undefined", async () => {
+            const wrapper = mount(FormSelect, {
+                props: {modelValue: "md", options: [{label: "Markdown", value: "md"}]},
+            });
+
+            // 原语层允许清空成 undefined，本组件的契约是 string，所以要落成空串
+            (wrapper.vm as unknown as {handleUpdate: (value: unknown) => void}).handleUpdate(undefined);
+            (wrapper.vm as unknown as {handleUpdate: (value: unknown) => void}).handleUpdate("docx");
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.emitted("update:modelValue")).toEqual([[""], ["docx"]]);
+        });
     });
 });
 
@@ -488,5 +621,123 @@ describe("nb-ui notification clearAll", () => {
         vi.advanceTimersByTime(10000);
         expect(notification.notifications.value).toHaveLength(0);
         vi.useRealTimers();
+    });
+});
+
+/*
+ * 对话框的头尾分隔线。上一版是两条常驻的通栏细线，把面板切成三段——那是后台管理面板的读法，
+ * Apple 的 sheet 平时一条都不画，滚起来才浮出一条，那条线说的是「上面还有内容」。
+ *
+ * 断言面挑的是**两种状态都要测**：只测「不滚时没有线」的话，把逻辑写死成 false 也能过；
+ * 只测「能滚时有线」的话，退回常驻细线同样能过。两条合起来才卡得住。
+ *
+ * jsdom 不做布局，scrollHeight / clientHeight 恒为 0，所以可滚那一档要自己把这两个值定义上去。
+ * 这是在替代布局引擎，不是在测自己的桩：桩给的是浏览器会给的输入，被测的是组件对输入的反应。
+ */
+describe("nb-ui dialog scroll separators", () => {
+    function mountDialog() {
+        return mount(Dialog, {
+            props: {modelValue: true, title: "标题", showCancel: true, teleportTarget: false},
+            slots: {default: "<p>正文</p>"},
+            attachTo: document.body,
+        });
+    }
+
+    it("draws no rule when the body has nothing to scroll", async () => {
+        const wrapper = mountDialog();
+        await nextTick();
+        await nextTick();
+
+        expect(wrapper.get("header").attributes("style")).toContain("box-shadow: none");
+        expect(wrapper.get("footer").attributes("style")).toContain("box-shadow: none");
+        wrapper.unmount();
+    });
+
+    it("draws the footer rule while content remains below the fold", async () => {
+        const wrapper = mountDialog();
+        await nextTick();
+        await nextTick();
+
+        const body = wrapper.get("[role='dialog'] > div").element as HTMLElement;
+        Object.defineProperty(body, "scrollHeight", {value: 600, configurable: true});
+        Object.defineProperty(body, "clientHeight", {value: 200, configurable: true});
+        await wrapper.get("[role='dialog'] > div").trigger("scroll");
+
+        // 还没滚，所以只有下面那条：头上的线说的是「上面还有」，此刻上面没有
+        expect(wrapper.get("header").attributes("style")).toContain("box-shadow: none");
+        expect(wrapper.get("footer").attributes("style")).toContain("var(--divider)");
+
+        body.scrollTop = 120;
+        await wrapper.get("[role='dialog'] > div").trigger("scroll");
+        expect(wrapper.get("header").attributes("style")).toContain("var(--divider)");
+        wrapper.unmount();
+    });
+});
+
+describe("nb-ui dialog anatomy", () => {
+    /*
+     * 这一组盯的是「不是一个 Web 盒子」这件事，判据全部来自 Apple 官方 macOS 27 UI Kit
+     * 里量到的真实取值（Alert：padding 20/16/16、gap 14、按钮 110×28 平分整行、无 ×；
+     * Save Dialog：390 宽、按钮 76×24 右对齐）。
+     *
+     * 它们看着像「测样式」，但每一条对应的都是一次真实的观感回归：
+     * 头尾条一旦回来，留白就会从 section 漏回三个条各自持有，这三条会同时红。
+     */
+    function mountDialog(props: Record<string, unknown> = {}) {
+        return mount(Dialog, {
+            props: {modelValue: true, title: "标题", showCancel: true, teleportTarget: false, ...props},
+            slots: {default: "<p>正文</p>"},
+            attachTo: document.body,
+        });
+    }
+
+    it("puts the padding on the panel instead of on header and footer bands", async () => {
+        const wrapper = mountDialog();
+        await nextTick();
+
+        // 留白归容器：上 20（--panel-p + --space-2）、下 --panel-p
+        //
+        // 左右那条写的是 `padding-inline`，**jsdom 的 CSS 解析器不认这个简写**，会静默丢掉，
+        // 所以这里不断言它（Chromium 实测读到的是 `padding: 20px 16px 16px`）。
+        // 真正的回归面是下面两条：头尾一旦自己长回 padding，就又变回「条」了。
+        const panel = wrapper.get("[role='dialog']").attributes("style") ?? "";
+        expect(panel).toContain("padding-block-start: calc(var(--panel-p) + var(--space-2))");
+        expect(panel).toContain("padding-block-end: var(--panel-p)");
+
+        // 头尾自己不许再有 padding——有的话就又变回「条」了
+        expect(wrapper.get("header").attributes("style") ?? "").not.toContain("padding");
+        expect(wrapper.get("footer").attributes("style") ?? "").not.toContain("padding");
+        wrapper.unmount();
+    });
+
+    it("ships no close button by default and still offers a named way out", async () => {
+        const wrapper = mountDialog();
+        await nextTick();
+
+        // Apple 的 alert / sheet 都没有 ×，出口是一颗有名字的按钮
+        expect(wrapper.find("[aria-label='关闭']").exists()).toBe(false);
+        expect(wrapper.findAll("footer button").length).toBe(2);
+
+        const opted = mountDialog({closable: true});
+        await nextTick();
+        expect(opted.find("[aria-label='关闭']").exists()).toBe(true);
+        opted.unmount();
+        wrapper.unmount();
+    });
+
+    it("spans the button row on decision-sized dialogs and right-aligns it on form-sized ones", async () => {
+        // 窄框＝alert 形态：两颗按钮平分整行
+        const decision = mountDialog({size: "default"});
+        await nextTick();
+        expect(decision.get("footer").classes()).not.toContain("justify-end");
+        expect(decision.findAll("footer button").every((b) => b.classes().includes("flex-1"))).toBe(true);
+        decision.unmount();
+
+        // 宽框＝sheet 形态：按钮右对齐，平分整行会得到两根夸张的长条
+        const form = mountDialog({size: "lg"});
+        await nextTick();
+        expect(form.get("footer").classes()).toContain("justify-end");
+        expect(form.findAll("footer button").some((b) => b.classes().includes("flex-1"))).toBe(false);
+        form.unmount();
     });
 });

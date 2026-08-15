@@ -61,9 +61,23 @@
     --radius-pill: 999px;
 
     /* ---- 4.4 层级：主用底色分层，阴影只给真正浮起的元素 --------------------- */
-    /* 阴影一律走 --shadow-color（随主题变），禁止固定 rgba */
+    /*
+     * 阴影一律走 --shadow-color（随主题变），禁止固定 rgba。
+     *
+     * 浮层这一档先取配色给的 --shadow-panel：它是 33 个配色变量之一，任何配色都会给，
+     * 且各配色**按明暗分别调过**。后面那个百分比写死的兜底只在配色也没装时才用——
+     * 8% 的黑压在暗色底上等于没有影子，浮层会和页面糊成一片，这是实测出来的：
+     * 浮层基座改吃 --elevation-popover 之后，没装主题的暗色消费方浮层直接失去了层级。
+     * 装了主题则由主题的 --elevation-popover 覆盖（主题选择器特异性更高）。
+     *
+     * --elevation-dialog 走另一档：它的消费方是 .nb-ui-dialog-surface（`src/styles.css`）。
+     * 不让它跟着取 --shadow-panel，是因为那会抹掉「对话框压得比浮层重」这个分档本身的意思——
+     * Apple 官方 UI Kit 里这两档的环境投影实测差了一倍（浮层 18/48，Save Dialog 36/100）。
+     * 代价说在明处：没装主题时对话框的阴影因此**不等于**配色给的 --shadow-panel，
+     * 而是下面这条兜底。这是本轮刻意换的，不是漏的。
+     */
     --elevation-flat: none;
-    --elevation-popover: 0 4px 12px color-mix(in srgb, var(--shadow-color, #000) 8%, transparent);
+    --elevation-popover: var(--shadow-panel, 0 4px 12px color-mix(in srgb, var(--shadow-color, #000) 8%, transparent));
     --elevation-dialog: 0 16px 40px color-mix(in srgb, var(--shadow-color, #000) 14%, transparent);
 
     /* ---- 4.5 动效：只用于解释空间关系，不做装饰 ---------------------------- */
@@ -92,9 +106,26 @@
     --panel-p: 16px;
     --stack-gap: 16px;
 
-    /* 大控件的圆角单列一档：Apple 的规则是 macOS 上 Mini/Small/Medium 仍用圆角矩形，
-       Large / X-Large 才走 capsule。全部 pill 化在桌面密集界面上会显得松散。 */
+    /* 大控件的圆角单列一档。
+       原注释写着「Apple 只在 Large / X-Large 才走 capsule」——这条已被 Apple 官方的
+       macOS 27 UI Kit 推翻：Buttons 组里连 Mini（41×16）都是整颗胶囊。默认值仍取
+       --radius-control（不装主题时观感不变），要不要 pill 由主题自己决定。 */
     --radius-control-lg: var(--radius-control);
+
+    /*
+     * 对话框的圆角单列一档，默认与浮层同值（不设即无变化）。
+     *
+     * 分开的理由是 Apple 自己就是分开的：macOS 27 UI Kit 里 Save Dialog 的圆角是 26px，
+     * 而菜单 / 下拉那一档明显更小。同一个 --radius-panel 兼顾两者的话，
+     * 26px 画在一个 170px 宽的下拉上会把首尾两项吃掉。
+     */
+    --radius-dialog: var(--radius-panel);
+
+    /*
+     * 这里曾经有 --corner-shape（超椭圆圆角）。已删：Chromium 的 backdrop-filter
+     * 不跟随 corner-shape 裁切，玻璃面上开这一档会在四角露出没被模糊的月牙。
+     * 完整判据与复查条件写在 `src/styles.css` 里 .nb-ui-popover-surface 上方那一段。
+     */
 
     --border-w: 1px;
     --surface-raise: none;
@@ -117,6 +148,15 @@
     --sidebar-surface: var(--bg-sidebar);
     --toolbar-surface: var(--bg-panel);
     --overlay-surface: var(--bg-panel);
+    /* 浮层的磨砂配方。默认 none：不装主题时浮层是实心的，与改动前一模一样。
+       它是**角色**不是材料——玻璃主题把它映射到自己的玻璃配方，别的主题不用管它存在。
+       独立成一个角色而不是让组件直接引用某套主题的 --glass-*，是因为库不能引用第三方
+       主题的变量名：那等于把「必须装某套主题」写进库。 */
+    --overlay-blur: none;
+    /* 浮层的镜面层（background-image）。玻璃之所以读起来是**一块材料**而不是一层半透明色，
+       靠的是面上那道光：模糊只交代「背后有东西」，镜面才交代「这里有一块东西挡着」。
+       默认 none，非玻璃主题不用管它存在。 */
+    --overlay-sheen: none;
     /* 操作条 / 表头这类「窄条 chrome」的底。玻璃主题下必须跟着透，否则一条实心带子
        横在玻璃对话框中间，整块玻璃就破了。 */
     --strip-surface: var(--bg-subtle);

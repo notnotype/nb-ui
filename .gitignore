@@ -9,6 +9,12 @@ dist/*
 coverage
 *.log
 
+# Agent 的临时产物（探针脚本、验收截图）。这里只是兜底：正常应该写在主仓的
+# .agent/tmp/<test-name>-<uuid>/ 下，不该落到组件库里来。
+.agent
+# playwright-cli 的会话产物（快照 yml、console 日志），跑一次样式验收就会生成
+.playwright-cli
+
 # Playground generated
 playground/node_modules/.cache
 playground/.output

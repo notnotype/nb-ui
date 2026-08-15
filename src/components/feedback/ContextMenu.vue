@@ -147,7 +147,7 @@ watch(activeSubmenuIndex, () => {
                 v-if="visible"
                 ref="menuRef"
                 role="menu"
-                class="nb-ui-popover-surface fixed min-w-[170px] rounded-lg p-1 text-[var(--text-main)]"
+                class="nb-ui-popover-surface fixed min-w-[170px] p-1 text-[var(--text-main)]"
                 :style="{top: `${adjustedY}px`, left: `${adjustedX}px`, zIndex: NB_Z_INDEX.contextMenu}"
                 @click.stop
                 @contextmenu.prevent
@@ -176,7 +176,7 @@ watch(activeSubmenuIndex, () => {
                         v-if="item.children?.length && activeSubmenuIndex === index"
                         :ref="setSubmenuRef"
                         role="menu"
-                        class="nb-ui-popover-surface fixed min-w-[180px] rounded-lg p-1 text-[var(--text-main)]"
+                        class="nb-ui-popover-surface fixed min-w-[180px] p-1 text-[var(--text-main)]"
                         :style="{top: `${submenuTop}px`, left: `${submenuLeft}px`, zIndex: NB_Z_INDEX.contextMenu + 1}"
                     >
                         <template v-for="(child, childIndex) in item.children" :key="childIndex">

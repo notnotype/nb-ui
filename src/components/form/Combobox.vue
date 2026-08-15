@@ -224,7 +224,7 @@ const optionSizeClass = computed(() => (props.size === "sm" ? "px-2 py-1.5 text-
                 ref="listRef"
                 role="listbox"
                 :style="{zIndex: NB_Z_INDEX.popover}"
-                class="nb-ui-popover-surface absolute left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto rounded-md p-1.5"
+                class="nb-ui-popover-surface nb-ui-popover-scroll absolute left-0 right-0 top-full mt-1 max-h-56 p-1.5"
             >
                 <li
                     v-for="(opt, index) in filteredOptions"

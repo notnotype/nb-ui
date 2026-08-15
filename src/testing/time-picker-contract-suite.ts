@@ -1,5 +1,6 @@
 import {mount} from "@vue/test-utils";
 import {describe, expect, it} from "vitest";
+import {nextTick} from "vue";
 import type {Component} from "vue";
 
 /**
@@ -103,6 +104,30 @@ export function runTimePickerContract(name: string, component: Component): void 
             await new Promise((resolve) => setTimeout(resolve, 0));
 
             expect(document.activeElement).toBe(trigger(wrapper).element);
+            wrapper.unmount();
+        });
+
+        it("closes on an outside click without changing the value", async () => {
+            /*
+             * 「点外面关掉」是弹出层这个形态自带的期待，不做的话点了别处它还开着。
+             *
+             * 断言刻意分两半：关掉 + **值不动**。这两件事很容易被写成一件——
+             * 把点外面接到 Escape 的处理上就会连值一起回滚，那是「算了」不是「就这样吧」。
+             */
+            const wrapper = mount(component, {props: {modelValue: "09:00"}, attachTo: document.body});
+            const outside = document.createElement("button");
+            document.body.append(outside);
+
+            await trigger(wrapper).trigger("keydown", {key: "Enter"});
+            expect(trigger(wrapper).attributes("aria-expanded")).toBe("true");
+
+            outside.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
+            await nextTick();
+
+            expect(trigger(wrapper).attributes("aria-expanded")).toBe("false");
+            expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+
+            outside.remove();
             wrapper.unmount();
         });
 

@@ -74,7 +74,9 @@ onBeforeUnmount(clearTimer);
     <span class="relative inline-flex" @mouseenter="scheduleShow" @mouseleave="hide" @focusin="showNow" @focusout="hide" @keydown.esc="hide">
         <slot />
         <Transition name="nb-tooltip">
-            <span v-if="visible" role="tooltip" :style="{zIndex: NB_Z_INDEX.tooltip}" class="nb-ui-popover-surface pointer-events-none absolute w-max max-w-64 rounded-md px-2.5 py-1.5 text-xs leading-relaxed text-[var(--text-main)]" :class="placementClass">
+            <!-- 圆角走 inline style 而不是原子类：.nb-ui-popover-surface 排在 utilities 之后，
+                 rounded-md 会被它压掉。提示气泡是所有浮层里最小的一个，套面板圆角会显得太圆。 -->
+            <span v-if="visible" role="tooltip" :style="{zIndex: NB_Z_INDEX.tooltip, borderRadius: 'var(--radius-control)'}" class="nb-ui-popover-surface pointer-events-none absolute w-max max-w-64 px-2.5 py-1.5 text-xs leading-relaxed text-[var(--text-main)]" :class="placementClass">
                 <slot name="content">{{ props.text }}</slot>
             </span>
         </Transition>

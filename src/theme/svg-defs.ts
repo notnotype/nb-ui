@@ -55,6 +55,40 @@ const ALLOWED_TAGS = new Set([
 export type SvgDefsRejection = {tag?: string; attribute?: string; message: string};
 
 /**
+ * 取出一段 SVG 资源里定义的所有 id。
+ *
+ * 用途是**跨主题查重**。每套主题的资源各占一个隐藏容器，但容器不隔离 id——id 在整个文档里
+ * 是全局的。两套主题都定义 `<filter id="nb-lens">` 时，文档里就有两个同 id 元素，
+ * CSS 的 `url(#nb-lens)` 静默解析到先装的那一个：表现是「装了 A 之后 B 的折射强度变了」，
+ * 没有任何报错，也没有任何线索指回主题。所以这一条必须在装载时就拒掉。
+ *
+ * 只看顶层与 defs 里的定义即可——嵌在滤镜内部的渐变 id 同样是全局的，所以一律收进来。
+ */
+export function collectSvgDefsIds(markup: string): string[] {
+    if (typeof DOMParser === "undefined") {
+        // 非浏览器环境（SSR / 构建期）不注入，也就不会撞
+        return [];
+    }
+
+    const document_ = new DOMParser().parseFromString(
+        `<svg xmlns="http://www.w3.org/2000/svg">${markup}</svg>`,
+        "image/svg+xml",
+    );
+    if (document_.querySelector("parsererror") !== null) {
+        return [];
+    }
+
+    const ids: string[] = [];
+    for (const element of document_.querySelectorAll("[id]")) {
+        const id = element.getAttribute("id");
+        if (id !== null && id !== "") {
+            ids.push(id);
+        }
+    }
+    return ids;
+}
+
+/**
  * 校验一段 SVG 标记是否只含放行的静态图形定义。
  *
  * @returns 通过时返回 null，否则返回可读的拒绝原因
