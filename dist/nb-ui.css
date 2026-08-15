@@ -536,9 +536,6 @@
 .p-0\.5 {
   padding: calc(var(--spacing) * 0.5);
 }
-.p-1 {
-  padding: var(--spacing);
-}
 .p-1\.5 {
   padding: calc(var(--spacing) * 1.5);
 }
@@ -1076,6 +1073,11 @@
   box-shadow: var(--elevation-popover);
   backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
+  --nb-popover-pad: var(--space-3);
+  --nb-popover-inner-radius: max(2px, calc(var(--radius-panel) - var(--border-w) - var(--nb-popover-pad)));
+}
+.nb-ui-popover-item {
+  border-radius: var(--nb-popover-inner-radius, 6px);
 }
 .nb-ui-dialog-surface {
   border-radius: var(--radius-dialog);

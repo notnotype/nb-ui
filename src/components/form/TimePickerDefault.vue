@@ -232,14 +232,14 @@ function select(value: string): void {
                     v-if="open"
                     ref="popup"
                     class="nb-ui-popover-surface overflow-hidden"
-                    :style="{...popupStyle, zIndex: String(NB_Z_INDEX.popover), padding: 'var(--space-2)'}"
+                    :style="{...popupStyle, zIndex: String(NB_Z_INDEX.popover), padding: 'var(--space-3)'}"
                 >
                     <ul
                         ref="list"
                         :id="listId"
                         role="listbox"
                         class="nb-ui-popover-scroll nb-ui-popover-scroll-fade max-h-60"
-                        :style="{borderRadius: `max(2px, calc(var(--radius-panel) - var(--space-2)))`}"
+                        :style="{borderRadius: 'var(--nb-popover-inner-radius)'}"
                     >
                         <!--
                             外观全部走类，不写 inline style：inline 的优先级压过任何类，
@@ -289,7 +289,8 @@ function select(value: string): void {
 .nb-time-option {
     cursor: pointer;
     padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-control);
+    /* 与外框同心：项贴着浮层的边，圆角必须由外圈推出来，不能取控件档（见 styles.css 的 --nb-popover-inner-radius） */
+    border-radius: var(--nb-popover-inner-radius);
     font-size: var(--text-sm);
     font-family: var(--font-mono);
     color: var(--text-main);

@@ -134,7 +134,7 @@ onClickOutside(rootRef, close);
             ref="menuRef"
             role="menu"
             :style="{zIndex: NB_Z_INDEX.popover, maxHeight: props.menuMaxHeight}"
-            class="nb-ui-popover-surface nb-ui-popover-scroll absolute p-1"
+            class="nb-ui-popover-surface nb-ui-popover-scroll absolute p-1.5"
             :class="props.menuClass"
             @keydown="handleMenuKeydown"
         >
@@ -144,7 +144,7 @@ onClickOutside(rootRef, close);
                     v-else
                     type="button"
                     role="menuitem"
-                    class="mb-1 flex w-full items-center justify-between gap-3 rounded-md px-2.5 text-left transition-colors last:mb-0 disabled:cursor-not-allowed disabled:opacity-45"
+                    class="nb-ui-popover-item mb-1 flex w-full items-center justify-between gap-3 px-2.5 text-left transition-colors last:mb-0 disabled:cursor-not-allowed disabled:opacity-45"
                     :class="[
                         props.compact ? 'py-1.5 text-[12px]' : 'py-1.5 text-sm',
                         itemClass(item),

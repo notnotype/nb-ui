@@ -283,6 +283,47 @@ describe("nb-ui components", () => {
             wrapper.unmount();
         });
 
+        it("takes every item's corner radius from the popover registry, not from an atom class", async () => {
+            /*
+             * 用户的原话是「他的宽度和圆角没有对齐」。根因是**同心不成立**：
+             * 项写死 rounded-md（6px），而外框在 nbook 下是 20px、内边距 6px——
+             * 直边上项与框之间有 6px 留白，绕到角上只剩不到 1px，两条弧线根本不平行。
+             *
+             * 所以这条盯的不是「圆角等于几」（那是主题的事），而是**取值从哪来**：
+             * 项必须挂 .nb-ui-popover-item，由它从 --nb-popover-inner-radius 推出来。
+             * 谁把 rounded-* 加回模板，这条就红——那类原子类还会被排在 utilities 之后的
+             * .nb-ui-popover-item 压掉，写了也不生效，是一处「看代码以为改了其实没改」。
+             *
+             * 禁用项一起验：用户正是指着「PDF（暂不可用）」这一行说的，它和普通项走同一套几何。
+             */
+            const wrapper = mount(FormSelect, {
+                props: {
+                    modelValue: "md",
+                    options: [
+                        {label: "Markdown（.md）", value: "md"},
+                        {label: "纯文本（.txt）", value: "txt"},
+                        {label: "PDF（暂不可用）", value: "pdf", disabled: true},
+                    ],
+                },
+                attachTo: document.body,
+            });
+
+            await wrapper.get("[role='combobox']").trigger("keydown", {key: "Enter"});
+            await nextTick();
+            await nextTick();
+
+            const options = [...document.querySelectorAll("[role='option']")];
+            expect(options).toHaveLength(3);
+            for (const option of options) {
+                expect([...option.classList], option.textContent ?? "").toContain("nb-ui-popover-item");
+                expect(
+                    [...option.classList].filter((name) => name.startsWith("rounded-")),
+                    `${option.textContent} 自己写了圆角`,
+                ).toEqual([]);
+            }
+            wrapper.unmount();
+        });
+
         it("leaves the page scrollable and clickable while the list is open", async () => {
             /*
              * Reka 的 Select 默认按**模态**浮层处理：`bodyLock` 与 `disableOutsidePointerEvents`

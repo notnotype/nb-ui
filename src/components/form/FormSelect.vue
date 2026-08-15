@@ -143,14 +143,14 @@ function handleUpdate(value: unknown): void {
                 -->
                 <SelectViewport
                     class="nb-ui-popover-scroll max-h-56"
-                    :style="{borderRadius: 'max(2px, calc(var(--radius-panel) - var(--space-2)))'}"
+                    :style="{borderRadius: 'var(--nb-popover-inner-radius)'}"
                 >
                     <SelectItem
                         v-for="option in props.options"
                         :key="option.value"
                         :value="option.value"
                         :disabled="option.disabled"
-                        class="mb-1 flex h-8 cursor-pointer select-none items-center gap-2 rounded-md px-2.5 text-sm text-[var(--text-secondary)] outline-none transition-colors last:mb-0 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[var(--bg-hover)] data-[highlighted]:text-[var(--text-main)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--text-main)]"
+                        class="nb-ui-popover-item mb-1 flex h-8 cursor-pointer select-none items-center gap-2 px-2.5 text-sm text-[var(--text-secondary)] outline-none transition-colors last:mb-0 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[var(--bg-hover)] data-[highlighted]:text-[var(--text-main)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--text-main)]"
                     >
                         <!--
                             SelectItemText 渲染的是它自己的 slot，**不会**从 value 推出文字。

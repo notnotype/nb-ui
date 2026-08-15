@@ -147,7 +147,7 @@ watch(activeSubmenuIndex, () => {
                 v-if="visible"
                 ref="menuRef"
                 role="menu"
-                class="nb-ui-popover-surface fixed min-w-[170px] p-1 text-[var(--text-main)]"
+                class="nb-ui-popover-surface fixed min-w-[170px] p-1.5 text-[var(--text-main)]"
                 :style="{top: `${adjustedY}px`, left: `${adjustedX}px`, zIndex: NB_Z_INDEX.contextMenu}"
                 @click.stop
                 @contextmenu.prevent
@@ -159,7 +159,7 @@ watch(activeSubmenuIndex, () => {
                         :ref="(element) => setItemRef(index, element)"
                         type="button"
                         role="menuitem"
-                        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                        class="nb-ui-popover-item flex w-full items-center gap-2 px-2 py-1.5 text-left text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-45"
                         :class="itemClass(item, activeSubmenuIndex === index)"
                         :disabled="item.disabled"
                         @mouseenter="openSubmenu(index, item)"
@@ -176,7 +176,7 @@ watch(activeSubmenuIndex, () => {
                         v-if="item.children?.length && activeSubmenuIndex === index"
                         :ref="setSubmenuRef"
                         role="menu"
-                        class="nb-ui-popover-surface fixed min-w-[180px] p-1 text-[var(--text-main)]"
+                        class="nb-ui-popover-surface fixed min-w-[180px] p-1.5 text-[var(--text-main)]"
                         :style="{top: `${submenuTop}px`, left: `${submenuLeft}px`, zIndex: NB_Z_INDEX.contextMenu + 1}"
                     >
                         <template v-for="(child, childIndex) in item.children" :key="childIndex">
@@ -185,7 +185,7 @@ watch(activeSubmenuIndex, () => {
                                 v-else
                                 type="button"
                                 role="menuitem"
-                                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                                class="nb-ui-popover-item flex w-full items-center gap-2 px-2 py-1.5 text-left text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-45"
                                 :class="itemClass(child, false)"
                                 :disabled="child.disabled"
                                 @click="handleItemClick(child)"

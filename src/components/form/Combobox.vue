@@ -232,7 +232,7 @@ const optionSizeClass = computed(() => (props.size === "sm" ? "px-2 py-1.5 text-
                     :id="`${listboxId}-opt-${index}`"
                     role="option"
                     :aria-selected="opt.value === props.modelValue"
-                    class="mb-1 flex cursor-pointer items-center gap-2 rounded-md transition-colors last:mb-0"
+                    class="nb-ui-popover-item mb-1 flex cursor-pointer items-center gap-2 transition-colors last:mb-0"
                     :class="[
                         optionSizeClass,
                         opt.value === props.modelValue ? 'bg-[var(--bg-input)] font-medium text-[var(--text-main)]' : 'text-[var(--text-secondary)]',
