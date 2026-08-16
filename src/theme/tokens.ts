@@ -39,11 +39,10 @@ export const nbSpacingTokens = [
 ] as const;
 
 /** 圆角：三档。阅读区用 0 或 2px，不走这三档。 */
-/** 圆角：基础控件、容器和胶囊；语义容器半径属于主题指标。 */
 export const nbRadiusTokens = ["--radius-control", "--radius-panel", "--radius-pill"] as const;
 
-/** 层级：阴影只给真正浮起的元素，且必须由 --shadow-color 推导。 */
-export const nbElevationTokens = ["--elevation-flat", "--elevation-popover", "--elevation-dialog", "--elevation-alert"] as const;
+/** 层级：阴影只给真正浮起的元素，且必须由 --shadow-color 推导 */
+export const nbElevationTokens = ["--elevation-flat", "--elevation-popover", "--elevation-dialog"] as const;
 
 /** 动效：prefers-reduced-motion 时时长全部降为 0 */
 export const nbMotionTokens = ["--motion-fast", "--motion-base", "--motion-enter", "--ease-standard"] as const;
@@ -77,16 +76,10 @@ export const nbThemeMetricTokens = [
     "--control-h-md",
     "--control-h-lg",
     "--control-px",
-    "--search-h",
     "--panel-p",
     "--stack-gap",
     "--radius-control-lg",
     "--radius-dialog",
-    "--radius-menu",
-    "--radius-notification",
-    "--radius-window",
-    "--radius-form-group",
-    "--radius-alert",
     "--border-w",
 ] as const;
 

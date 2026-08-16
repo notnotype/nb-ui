@@ -94,7 +94,7 @@ function tabClass(item: TabsItem): string {
             :tabindex="isSelected(item) ? 0 : -1"
             :disabled="item.disabled"
             class="nb-ui-focus-ring -mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45"
-            :class="[props.size === 'sm' ? 'nb-ui-control-h-sm px-2.5 text-xs' : 'nb-ui-control-h-md px-3 text-sm', tabClass(item)]"
+            :class="[props.size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3 text-sm', tabClass(item)]"
             @click="select(item)"
         >
             <span v-if="item.iconClass" :class="item.iconClass" class="h-4 w-4 shrink-0"></span>

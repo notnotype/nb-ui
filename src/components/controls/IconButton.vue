@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<{
         :disabled="props.disabled"
         class="nb-ui-focus-ring inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] transition-colors disabled:cursor-not-allowed disabled:opacity-45"
         :class="[
-            props.size === 'sm' ? 'nb-ui-control-square-sm' : 'nb-ui-control-square-md',
+            props.size === 'sm' ? 'h-6 w-6' : 'h-7 w-7',
             props.variant === 'danger'
                 ? 'text-[var(--text-muted)] hover:bg-[color-mix(in_srgb,var(--status-danger)_12%,transparent)] hover:text-[var(--status-danger)]'
                 : props.variant === 'accent'

@@ -31,7 +31,7 @@ function goto(page: number): void {
     }
 }
 
-const stepButtonClass = "nb-ui-focus-ring nb-ui-control-square-md inline-flex items-center justify-center rounded-[var(--radius-control)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+const stepButtonClass = "nb-ui-focus-ring inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 </script>
 
 <template>
@@ -40,11 +40,11 @@ const stepButtonClass = "nb-ui-focus-ring nb-ui-control-square-md inline-flex it
             <span class="i-lucide-chevron-left h-4 w-4"></span>
         </button>
         <template v-for="item in items" :key="String(item)">
-            <span v-if="typeof item === 'string'" class="nb-ui-control-h-md inline-flex w-6 items-center justify-center text-sm text-[var(--text-muted)]">…</span>
+            <span v-if="typeof item === 'string'" class="inline-flex h-8 w-6 items-center justify-center text-sm text-[var(--text-muted)]">…</span>
             <button
                 v-else
                 type="button"
-                class="nb-ui-focus-ring nb-ui-control-h-md nb-ui-control-min-w-md inline-flex items-center justify-center rounded-[var(--radius-control)] px-1 text-sm transition-colors"
+                class="nb-ui-focus-ring inline-flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1 text-sm transition-colors"
                 :class="item === props.page
                     ? 'bg-[var(--accent-main)] font-medium text-[var(--text-inverse)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]'"

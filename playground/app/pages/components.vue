@@ -11,7 +11,6 @@ import type {BadgeTone} from "../../../src/components/display/Badge.vue";
 // 留着它是为了有个「改造前」的对照面。
 const notification = useNotification();
 const dialogOpen = ref(false);
-const alertOpen = ref(false);
 const windowOpen = ref(false);
 const mode = ref("source");
 const enabled = ref(true);
@@ -148,9 +147,8 @@ const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warnin
                         <FormNumberInput v-model="count" :min="0" />
                     </FormField>
                     <FormCheckbox v-model="enabled" label="保留启用状态" />
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex gap-2">
                         <Button @click="dialogOpen = true">打开 Dialog</Button>
-                        <Button variant="danger" @click="alertOpen = true">打开 Alert</Button>
                         <Button variant="secondary" @click="windowOpen = true">打开浮动窗口</Button>
                     </div>
                 </Panel>
@@ -193,15 +191,11 @@ const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warnin
             </Panel>
         </section>
 
-        <Dialog v-model="dialogOpen" presentation="standard" title="组件库 Dialog" show-cancel>
-            <p>standard 用于表单与保存；焦点会被困在对话框内，Esc 关闭后归还给触发按钮。</p>
+        <Dialog v-model="dialogOpen" title="组件库 Dialog" show-cancel>
+            <p>焦点会被困在对话框内（Tab 循环），Esc 关闭后归还给触发按钮，背景滚动被锁定。</p>
             <FormField label="试试 Tab 循环" class="mt-3">
                 <FormInput model-value="" name="trap-demo" />
             </FormField>
-        </Dialog>
-
-        <Dialog v-model="alertOpen" presentation="alert" size="sm" title="删除章节？" show-cancel confirm-label="删除">
-            <p>删除后本章会移入回收站，仍可在 30 天内恢复。</p>
         </Dialog>
 
         <DialogWindow v-model="windowOpen" title="非模态浮动窗口" :width="420">

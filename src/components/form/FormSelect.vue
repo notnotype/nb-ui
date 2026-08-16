@@ -93,7 +93,7 @@ function handleUpdate(value: unknown): void {
             :id="controlId"
             :aria-describedby="field?.ariaDescribedby.value"
             :aria-invalid="isInvalid || undefined"
-            class="nb-ui-control nb-ui-control-h-md flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--bg-input)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            class="nb-ui-control flex h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--bg-input)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             :class="isInvalid ? 'nb-ui-control-invalid' : ''"
         >
             <SelectValue class="min-w-0 truncate">{{ selectedLabel }}</SelectValue>
@@ -128,7 +128,7 @@ function handleUpdate(value: unknown): void {
                 :body-lock="false"
                 :disable-outside-pointer-events="false"
                 :style="{zIndex: NB_Z_INDEX.popover, minWidth: 'var(--reka-select-trigger-width)'}"
-                class="nb-ui-popover-surface nb-ui-menu-surface max-h-56 overflow-hidden p-1.5"
+                class="nb-ui-popover-surface max-h-56 overflow-hidden p-1.5"
             >
                 <!--
                     滚动交给内部这一层，不加在浮层本体上：否则滚动条画进 --radius-panel 的圆角里，

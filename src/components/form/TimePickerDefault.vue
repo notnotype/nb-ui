@@ -17,8 +17,9 @@ import type {TimePickerEmits, TimePickerProps} from "./time-picker-contract";
  * 时间选择器的库默认实现：输入框 + 下拉时间列表。
  *
  * 与 macOS 主题的滚轮实现刻意做成最大反差（形态完全不同，契约完全相同）。
- * 这里的触发器和浮层内项都消费语义 token；控件高度由 --control-h-md 统一提供，
- * 菜单外圈由 --radius-menu 提供。新组件不许重新写死控件刻度。
+ * 这里的一切尺寸都走 token（`var(--control-h-md)` / `var(--radius-control)` …）——
+ * 现有 28 个组件把刻度硬编码在模板里（FormSelect.vue 是 `h-9` / `px-3` / `text-sm`），
+ * 那是阶段 2 要还的债，新组件不许照抄。
  */
 const props = withDefaults(defineProps<TimePickerProps>(), {
     modelValue: undefined,
@@ -230,7 +231,7 @@ function select(value: string): void {
                 <div
                     v-if="open"
                     ref="popup"
-                    class="nb-ui-popover-surface nb-ui-menu-surface overflow-hidden"
+                    class="nb-ui-popover-surface overflow-hidden"
                     :style="{...popupStyle, zIndex: String(NB_Z_INDEX.popover), padding: 'var(--space-3)'}"
                 >
                     <ul

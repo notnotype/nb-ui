@@ -57,7 +57,7 @@ The module auto-registers Vue components and composables.
 Components can also be imported explicitly:
 
 ```ts
-import {Button, Dialog, FormGroup, FormRow, IconButton, Notification, Panel, SearchInput, SegmentedControl} from "@notnotype/nb-ui/components";
+import {Button, Dialog, IconButton, Notification, Panel, SegmentedControl} from "@notnotype/nb-ui/components";
 import {useNotification} from "@notnotype/nb-ui/composables";
 ```
 
@@ -72,11 +72,11 @@ import {useNotification} from "@notnotype/nb-ui/composables";
 - `FileTree`：controlled file/directory tree with selection, expansion, keyboard navigation, optional drag-and-drop move intents, context-menu events, and node slots. Data mutation stays in the consumer.
 - `Spinner` / `Skeleton` / `EmptyState`：async-state primitives for panels, tables, and lists.
 - `Tooltip`：hover (delayed) / focus (immediate) tooltip with `top / bottom / left / right` placement; no collision flipping.
-- `Dialog` / `Notification` / `NotificationViewport`：反馈原语。Dialog 支持显式 `presentation="standard" | "alert"`，分别对应表单对话框与危险确认；Dialog 捕获焦点（Tab 在框内循环、关闭归还焦点）并在打开时锁定 body 滚动。Toast 通知悬停时暂停自动关闭。
+- `Dialog` / `Notification` / `NotificationViewport`：feedback primitives. Dialog traps focus (Tab cycles inside, focus restored on close) and locks body scroll while open. Toast notifications pause auto-dismiss while hovered.
 - `DialogWindow`：non-modal draggable floating window (frosted glass, keeps a corner inside the viewport). Set `closeOnEsc: false` when stacked with a modal Dialog.
 - `ContextMenu`：right-click menu with one-level submenus, shortcuts, danger tone, and viewport-edge flipping (`ContextMenuItem`).
 - `Dropdown` / `IconButton` / `SegmentedControl` / `SwitchField`：compact controls with stable ids and basic ARIA semantics. `DropdownItem` supports `separator: true` rows and `tone: "danger"`; the menu is fully keyboard navigable (arrows / Home / End / Esc).
-- `FormField` / `FormGroup` / `FormRow` / `SearchInput` / `FormInput` / `FormNumberInput` / `FormSelect` / `FormTextarea` / `FormCheckbox` / `Combobox` / `TagInput`：表单原语。FormGroup 提供 fieldset/legend、组边框与行分隔；FormRow 提供显式 `for` 关联和 leading slot；SearchInput 是带 Lucide 搜索图标、清除按钮与焦点归还的原生 search 控件。`FormField` 负责生成 input id、`required`、`aria-describedby` 和 `aria-invalid`；输入控件继承错误态边框与危险焦点光晕。Combobox 支持完整键盘导航（箭头 / Home / End / Enter / Esc 与 `aria-activedescendant`）。
+- `FormField` / `FormInput` / `FormNumberInput` / `FormSelect` / `FormTextarea` / `FormCheckbox` / `Combobox` / `TagInput`：form primitives with common HTML attributes. `FormField` provides generated input ids, `required`, `aria-describedby`, and `aria-invalid` to nested form inputs; inputs inside an errored field render a `--status-danger` border and danger focus glow automatically. `Combobox` supports full keyboard navigation (arrows / Home / End / Enter / Esc with `aria-activedescendant`).
 
 Icons used inside nb-ui components need no registration by the host app. nb-ui ships compiled CSS
 (`dist/nb-ui.css`, produced by `bun run build:css`) that already contains the icon rules and the mask
@@ -94,7 +94,7 @@ Shared style registries (register instead of copying values):
 
 - `NB_Z_INDEX` (`@notnotype/nb-ui/theme`) — overlay z-indexes; bind via `:style`.
 - `.nb-ui-control` / `.nb-ui-control-invalid` (styles.css) — form control border + focus glow states; field components toggle the invalid class from FormField context.
-- `.nb-ui-popover-surface` (styles.css) — shared floating material; semantic modifiers are `.nb-ui-menu-surface`, `.nb-ui-dialog-surface`, `.nb-ui-alert-surface`, `.nb-ui-tooltip-surface`, and explicit `.nb-ui-surface-rim`.
+- `.nb-ui-popover-surface` (styles.css) — floating panel border/background/shadow (Dropdown, Combobox, ContextMenu, Tooltip, Dialog).
 - `.nb-ui-menu-item-danger` (styles.css) — destructive menu items (Dropdown, ContextMenu).
 
 ## Colourway

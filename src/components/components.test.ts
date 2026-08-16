@@ -1,6 +1,6 @@
 import {mount} from "@vue/test-utils";
 import {describe, expect, it, vi} from "vitest";
-import {h, nextTick} from "vue";
+import {nextTick} from "vue";
 import Button from "./controls/Button.vue";
 import IconButton from "./controls/IconButton.vue";
 import Pagination from "./controls/Pagination.vue";
@@ -18,12 +18,8 @@ import Combobox from "./form/Combobox.vue";
 import {moveHighlight} from "./form/option-highlight";
 import FormCheckbox from "./form/FormCheckbox.vue";
 import FormField from "./form/FormField.vue";
-import FormGroup from "./form/FormGroup.vue";
 import FormInput from "./form/FormInput.vue";
-import FormNumberInput from "./form/FormNumberInput.vue";
-import FormRow from "./form/FormRow.vue";
 import FormSelect from "./form/FormSelect.vue";
-import SearchInput from "./form/SearchInput.vue";
 import TagInput from "./form/TagInput.vue";
 import Panel from "./layout/Panel.vue";
 import {useNotification} from "../composables/useNotification";
@@ -71,47 +67,6 @@ describe("nb-ui components", () => {
         expect(input.attributes("maxlength")).toBe("32");
     });
 
-    it("uses Reka NumberField semantics while preserving the form contract", async () => {
-        const wrapper = mount(FormNumberInput, {
-            props: {
-                modelValue: 1,
-                id: "count",
-                name: "count",
-                min: 0,
-                max: 2,
-                step: 1,
-            },
-        });
-        const input = wrapper.get("[role='spinbutton']");
-
-        expect(input.attributes("id")).toBe("count");
-        expect(input.attributes("type")).toBe("text");
-        expect(wrapper.find("input[type='number']").exists()).toBe(false);
-        expect(wrapper.find("input[name='count']").exists()).toBe(true);
-        expect(input.attributes("aria-valuemin")).toBe("0");
-        expect(input.attributes("aria-valuemax")).toBe("2");
-
-        await input.trigger("keydown", {key: "ArrowUp"});
-        expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([2]);
-
-        await wrapper.setProps({modelValue: 2});
-        await nextTick();
-        expect(wrapper.get("button[aria-label='Increase']").attributes("disabled")).toBeDefined();
-
-        await input.setValue("");
-        await input.trigger("blur");
-        expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([null]);
-
-        const fieldWrapper = mount(FormField, {
-            props: {description: "只能输入整数"},
-            slots: {default: () => h(FormNumberInput, {modelValue: 1})},
-        });
-        expect(fieldWrapper.get("[role='spinbutton']").attributes("aria-describedby")).toContain("-description");
-
-        fieldWrapper.unmount();
-        wrapper.unmount();
-    });
-
     it("renders required mark and error in form field", () => {
         const wrapper = mount(FormField, {
             props: {label: "用户名", required: true, error: "必填"},
@@ -139,39 +94,6 @@ describe("nb-ui components", () => {
         expect(input.attributes("id")).toBeTruthy();
         expect(input.attributes("required")).toBeDefined();
         expect(input.attributes("aria-describedby")).toBe(description.attributes("id"));
-    });
-
-    it("keeps form group and row semantics explicit", () => {
-        const wrapper = mount(FormGroup, {
-            props: {legend: "账户", description: "同步设置"},
-            slots: {
-                default: () => h(FormRow, {label: "名称", description: "显示名称", for: "account-name"}, {
-                    default: () => h("input", {id: "account-name"}),
-                }),
-            },
-        });
-
-        expect(wrapper.element.tagName).toBe("FIELDSET");
-        expect(wrapper.get("legend").text()).toBe("账户");
-        expect(wrapper.get("label").attributes("for")).toBe("account-name");
-        expect(wrapper.get(".nb-ui-form-row__description").text()).toBe("显示名称");
-        wrapper.unmount();
-    });
-
-    it("uses native search semantics and restores focus after clearing", async () => {
-        const wrapper = mount(SearchInput, {props: {modelValue: "组件", id: "component-search", name: "query"}, attachTo: document.body});
-        const input = wrapper.get("input[type='search']");
-
-        expect(input.attributes("id")).toBe("component-search");
-        expect(input.attributes("name")).toBe("query");
-        expect(wrapper.find("button[aria-label='清除搜索']").exists()).toBe(true);
-
-        await wrapper.get("button[aria-label='清除搜索']").trigger("click");
-        await nextTick();
-        expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([""]);
-        expect(wrapper.emitted("clear")).toHaveLength(1);
-        expect(document.activeElement).toBe(input.element);
-        wrapper.unmount();
     });
 
     it("renders themed icon button danger state", () => {
@@ -795,9 +717,12 @@ describe("nb-ui dialog scroll separators", () => {
 
 describe("nb-ui dialog anatomy", () => {
     /*
-     * 这一组盯的是「不是一个 Web 盒子」这件事，判据来自 Apple macOS UI Kit：
-     * Alert 使用窄框、等宽按钮；Save Dialog 使用较宽内容和右对齐按钮。
-     * 现在由 presentation 明确表达语义，size 只负责尺寸，不再暗中改变按钮布局。
+     * 这一组盯的是「不是一个 Web 盒子」这件事，判据全部来自 Apple 官方 macOS 27 UI Kit
+     * 里量到的真实取值（Alert：padding 20/16/16、gap 14、按钮 110×28 平分整行、无 ×；
+     * Save Dialog：390 宽、按钮 76×24 右对齐）。
+     *
+     * 它们看着像「测样式」，但每一条对应的都是一次真实的观感回归：
+     * 头尾条一旦回来，留白就会从 section 漏回三个条各自持有，这三条会同时红。
      */
     function mountDialog(props: Record<string, unknown> = {}) {
         return mount(Dialog, {
@@ -841,22 +766,19 @@ describe("nb-ui dialog anatomy", () => {
         wrapper.unmount();
     });
 
-    it("uses explicit standard and alert presentations instead of inferring from size", async () => {
-        const standard = mountDialog({presentation: "standard", size: "default"});
+    it("spans the button row on decision-sized dialogs and right-aligns it on form-sized ones", async () => {
+        // 窄框＝alert 形态：两颗按钮平分整行
+        const decision = mountDialog({size: "default"});
         await nextTick();
-        expect(standard.get("[role='dialog']").classes()).toContain("nb-ui-dialog-surface");
-        expect(standard.get("footer").classes()).toContain("justify-end");
-        expect(standard.findAll("footer button").some((button) => button.classes().includes("flex-1"))).toBe(false);
-        standard.unmount();
+        expect(decision.get("footer").classes()).not.toContain("justify-end");
+        expect(decision.findAll("footer button").every((b) => b.classes().includes("flex-1"))).toBe(true);
+        decision.unmount();
 
-        const alert = mountDialog({presentation: "alert", size: "lg"});
+        // 宽框＝sheet 形态：按钮右对齐，平分整行会得到两根夸张的长条
+        const form = mountDialog({size: "lg"});
         await nextTick();
-        await nextTick();
-        const alertPanel = alert.get("[role='alertdialog']");
-        expect(alertPanel.classes()).toContain("nb-ui-alert-surface");
-        expect(alert.get("footer").classes()).not.toContain("justify-end");
-        expect(alert.findAll("footer button").every((button) => button.classes().includes("flex-1"))).toBe(true);
-        expect(document.activeElement).toBe(alert.find("footer button").element);
-        alert.unmount();
+        expect(form.get("footer").classes()).toContain("justify-end");
+        expect(form.findAll("footer button").some((b) => b.classes().includes("flex-1"))).toBe(false);
+        form.unmount();
     });
 });

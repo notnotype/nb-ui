@@ -106,13 +106,12 @@ installTheme(myTheme);
 的 `nbThemeTokens`，默认值在 `src/tokens.css` 的裸 `:root`。常用的几组：
 
 - 排版：`--font-display` `--text-2xs`…`--text-xl` `--leading-tight` `--tracking-ui`
-- 密度：`--control-h-sm/md/lg` `--control-px` `--search-h` `--panel-p` `--stack-gap`
-- 形状：`--radius-control` `--radius-control-lg` `--radius-panel` `--radius-menu` `--radius-notification`
-  `--radius-window` `--radius-form-group` `--radius-dialog` `--radius-alert` `--border-w`
-- 装饰：`--surface-raise` `--inset-shadow` `--elevation-raised/popover/dialog/alert` `--focus-ring`
+- 密度：`--control-h-sm/md/lg` `--control-px` `--panel-p` `--stack-gap`
+- 形状：`--radius-control` `--radius-control-lg` `--radius-panel` `--border-w`
+- 装饰：`--surface-raise` `--inset-shadow` `--elevation-raised/popover/dialog` `--focus-ring`
 - 动效：`--motion-fast` `--motion-base` `--motion-enter` `--ease-standard`
 - **角色映射**：`--control-surface` `--button-surface` `--panel-surface` `--sidebar-surface`
-  `--toolbar-surface` `--overlay-surface` `--overlay-blur` `--overlay-sheen` `--strip-surface` `--divider` 及对应的 `-outline`
+  `--toolbar-surface` `--overlay-surface` `--overlay-blur` `--strip-surface` `--divider` 及对应的 `-outline`
 
 角色映射这一层最容易被忽略：控件的面用哪个配色变量、描边用不用色、分隔靠线还是靠底色，
 这些是**主题决策不是颜色决策**。一整套「界面退场」的低 chrome 风格可以只靠它表达，

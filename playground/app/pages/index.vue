@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import {computed, nextTick, onMounted, reactive, ref, watch} from "vue";
-import {Button, Dialog, DialogWindow, Dropdown, FormField, FormGroup, FormNumberInput, FormRow, FormSelect, IconButton, Notification, SearchInput, SegmentedControl} from "../../../src/components";
-import {useColorway} from "../composables/useColorway";
+import {computed, nextTick, onMounted, ref, watch} from "vue";
 import {useTheme} from "../composables/useTheme";
+import {useColorway} from "../composables/useColorway";
 
 const theme = useTheme();
 const colorway = useColorway();
 
+// ── 实时读数：切主题时把关键取值读出来，省得回去翻 themes.css ──────────────────
 const READOUT = [
     {key: "--radius-control", label: "控件圆角"},
     {key: "--radius-panel", label: "面板圆角"},
@@ -35,7 +35,6 @@ const debugLensOptions = [
     {label: "弱档 · nbook-lens-sm", value: "soft"},
     {label: "强档 · nbook-lens", value: "strong"},
 ];
-const debugDirty = ref(false);
 
 function clampDebugValue(value: number | null, min: number, max: number, fallback: number): number {
     if (value === null || !Number.isFinite(value)) {
@@ -63,7 +62,7 @@ function updateDebugLens(value: string): void {
     debugLens.value = value === "soft" || value === "strong" ? value : "none";
     applyDebugValues();
 }
-
+const debugDirty = ref(false);
 const debugLensSuffix = computed(() => {
     if (debugLens.value === "soft") {
         return ' url("#nbook-lens-sm")';
@@ -114,156 +113,65 @@ function refreshReadout(): void {
     fontUi.value = (cs.getPropertyValue("--font-ui").split(",")[0] ?? "").replaceAll('"', "").trim();
 }
 
-type MatrixKey = "macos-light" | "macos-dark" | "nbook-light" | "nbook-dark";
-const matrixItems: {key: MatrixKey; theme: "macos" | "nbook"; colorway: MatrixKey; appearance: "light" | "dark"; label: string; tone: string}[] = [
-    {key: "macos-light", theme: "macos", colorway: "macos-light", appearance: "light", label: "macOS", tone: "亮色"},
-    {key: "macos-dark", theme: "macos", colorway: "macos-dark", appearance: "dark", label: "macOS", tone: "暗色"},
-    {key: "nbook-light", theme: "nbook", colorway: "nbook-light", appearance: "light", label: "NeuroBook", tone: "昼"},
-    {key: "nbook-dark", theme: "nbook", colorway: "nbook-dark", appearance: "dark", label: "NeuroBook", tone: "夜"},
-];
-
-const matrixRefs = ref<Record<string, HTMLElement | null>>({});
-const matrixSearch = reactive<Record<MatrixKey, string>>({
-    "macos-light": "章节",
-    "macos-dark": "章节",
-    "nbook-light": "章节",
-    "nbook-dark": "章节",
+onMounted(() => {
+    resetDebugControls();
+    void nextTick(refreshReadout);
 });
-const matrixNumber = reactive<Record<MatrixKey, number | null>>({
-    "macos-light": 8,
-    "macos-dark": 8,
-    "nbook-light": 8,
-    "nbook-dark": 8,
-});
-const matrixFormat = reactive<Record<MatrixKey, string>>({
-    "macos-light": "markdown",
-    "macos-dark": "markdown",
-    "nbook-light": "markdown",
-    "nbook-dark": "markdown",
-});
-const matrixMenuSelection = reactive<Record<MatrixKey, string>>({
-    "macos-light": "",
-    "macos-dark": "",
-    "nbook-light": "",
-    "nbook-dark": "",
-});
-const matrixSegment = reactive<Record<MatrixKey, string>>({
-    "macos-light": "编辑",
-    "macos-dark": "编辑",
-    "nbook-light": "编辑",
-    "nbook-dark": "编辑",
-});
-const matrixStandardOpen = reactive<Record<MatrixKey, boolean>>({
-    "macos-light": false,
-    "macos-dark": false,
-    "nbook-light": false,
-    "nbook-dark": false,
-});
-const matrixAlertOpen = reactive<Record<MatrixKey, boolean>>({
-    "macos-light": false,
-    "macos-dark": false,
-    "nbook-light": false,
-    "nbook-dark": false,
-});
-const matrixNoticeOpen = reactive<Record<MatrixKey, boolean>>({
-    "macos-light": true,
-    "macos-dark": true,
-    "nbook-light": true,
-    "nbook-dark": true,
-});
-const matrixWindowOpen = reactive<Record<MatrixKey, boolean>>({
-    "macos-light": false,
-    "macos-dark": false,
-    "nbook-light": false,
-    "nbook-dark": false,
+watch([theme.current, colorway.current], () => {
+    resetDebugValues();
+    void nextTick(refreshReadout);
 });
 
+// ── 演示状态 ────────────────────────────────────────────────────────────────
+const activeTab = ref("outline");
+const viewMode = ref("write");
+const chapter = ref("第 12 章 · 灰烬之前");
+const summary = ref("裴照在旧档案馆找到母亲留下的第二封信，信里提到「灯塔」不是地名。");
+const wordGoal = ref("2400");
+const invalidGoal = ref("0");
+const autosave = ref(true);
+const publish = ref(false);
+const activeChapterId = ref("c12");
+/** 组件覆盖探针的 v-model。契约里 modelValue 是 "HH:mm" 字符串，不是 Date */
+const reminderAt = ref<string | undefined>("09:30");
+
+/** 下拉的 v-model。这一处是真组件，用来看浮层有没有吃到主题的玻璃 */
+const pickedFormat = ref("markdown");
 const formatOptions = [
     {label: "Markdown（.md）", value: "markdown"},
     {label: "纯文本（.txt）", value: "text"},
     {label: "Word 文档（.docx）", value: "docx"},
     {label: "EPUB 电子书", value: "epub"},
+    {label: "PDF（暂不可用）", value: "pdf", disabled: true},
 ];
-const menuItems = [
-    {label: "复制链接", value: "copy", iconClass: "i-lucide-link"},
-    {label: "导出文件", value: "export", iconClass: "i-lucide-download"},
-    {label: "删除章节", value: "delete", iconClass: "i-lucide-trash-2", tone: "danger" as const},
+
+const chapters = [
+    {id: "c10", label: "第 10 章 · 潮线", state: "done"},
+    {id: "c11", label: "第 11 章 · 无人接听", state: "done"},
+    {id: "c12", label: "第 12 章 · 灰烬之前", state: "writing"},
+    {id: "c13", label: "第 13 章 · 未命名", state: "empty"},
 ];
-function selectMatrixMenu(key: MatrixKey, value: string): void {
-    matrixMenuSelection[key] = value;
-}
-const matrixCapturing = ref(false);
 
-function registerMatrixRef(key: MatrixKey, element: unknown): void {
-    matrixRefs.value[key] = element instanceof HTMLElement ? element : null;
-}
+const tabs = [
+    {value: "outline", label: "大纲"},
+    {value: "notes", label: "笔记"},
+    {value: "history", label: "版本"},
+];
 
-/**
- * 主题 store 只能给整个 document 写变量。矩阵在挂载时依次读取四套真实主题/配色的
- * computed custom properties，复制到各卡片，仍使用同一批公共组件，不伪造第二套 CSS。
- */
-async function captureMatrixVariables(): Promise<void> {
-    if (typeof document === "undefined") {
-        return;
-    }
-    matrixCapturing.value = true;
-    const savedTheme = theme.current.value;
-    const savedColorway = colorway.current.value;
-    const root = document.documentElement;
-    const savedBlur = root.style.getPropertyValue("--overlay-blur");
-    const savedSurface = root.style.getPropertyValue("--overlay-surface");
-    const savedDirty = debugDirty.value;
-    root.style.removeProperty("--overlay-blur");
-    root.style.removeProperty("--overlay-surface");
+const rows = [
+    {name: "chapter-12.md", status: "写作中", tone: "warning", words: "1,842", time: "3 分钟前"},
+    {name: "chapter-11.md", status: "已同步", tone: "success", words: "2,610", time: "昨天"},
+    {name: "outline.md", status: "有冲突", tone: "danger", words: "764", time: "2 天前"},
+];
 
-    for (const item of matrixItems) {
-        theme.setTheme(item.theme);
-        colorway.setColorway(item.colorway);
-        await nextTick();
-        const target = matrixRefs.value[item.key];
-        if (!target) {
-            continue;
-        }
-        const styles = getComputedStyle(root);
-        target.dataset.nbTheme = item.theme;
-        target.dataset.nbAppearance = item.appearance;
-        target.style.colorScheme = item.appearance;
-        for (let index = 0; index < styles.length; index += 1) {
-            const property = styles.item(index);
-            if (property.startsWith("--")) {
-                target.style.setProperty(property, styles.getPropertyValue(property));
-            }
-        }
-    }
-
-    theme.setTheme(savedTheme);
-    colorway.setColorway(savedColorway);
-    if (savedBlur) {
-        root.style.setProperty("--overlay-blur", savedBlur);
-    }
-    if (savedSurface) {
-        root.style.setProperty("--overlay-surface", savedSurface);
-    }
-    debugDirty.value = savedDirty;
-    matrixCapturing.value = false;
-}
-
-onMounted(() => {
-    resetDebugControls();
-    void nextTick(async () => {
-        refreshReadout();
-        await captureMatrixVariables();
-        refreshReadout();
-    });
-});
-
-watch([theme.current, colorway.current], () => {
-    if (matrixCapturing.value) {
-        return;
-    }
-    resetDebugValues();
-    void nextTick(refreshReadout);
-});
+const badges = [
+    {tone: "neutral", label: "草稿"},
+    {tone: "accent", label: "当前"},
+    {tone: "success", label: "已同步"},
+    {tone: "warning", label: "待审"},
+    {tone: "danger", label: "冲突"},
+    {tone: "info", label: "运行中"},
+];
 </script>
 
 <template>
@@ -296,145 +204,264 @@ watch([theme.current, colorway.current], () => {
                 </section>
 
 
-            <section class="flex flex-col gap-3" aria-labelledby="matrix-title">
-                <div>
-                    <h2 id="matrix-title" class="sc-title sc-secondary">① 真实组件对照矩阵</h2>
-                    <p class="sc-muted mt-1 max-w-3xl">同一套公共组件合同，分别读取 macOS / NeuroBook 的亮暗主题基线。控件高、设置组、搜索框、菜单、浮层与对话框都是真实组件。</p>
-                </div>
+            <!-- ── ① 真实界面切片：这才是判断主题的主要依据 ───────────────────── -->
+            <section class="flex flex-col gap-3">
+                <h2 class="sc-title sc-secondary">① 界面切片 · 写作工作台</h2>
 
-                <div class="grid gap-4 xl:grid-cols-2">
-                    <article
-                        v-for="item in matrixItems"
-                        :id="`matrix-${item.key}`"
-                        :key="item.key"
-                        :ref="(element) => registerMatrixRef(item.key, element)"
-                        class="flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-window)] border border-[var(--border-color)] bg-[var(--bg-panel)] font-[var(--font-ui)] text-[var(--text-main)] shadow-[var(--elevation-panel)]"
-                        :data-matrix-theme="item.key"
-                    >
-                        <header class="flex items-center justify-between gap-3 border-b border-[var(--divider)] px-4 py-3">
-                            <div class="min-w-0">
-                                <h3 class="truncate text-[var(--text-md)] font-semibold">{{ item.label }} · {{ item.tone }}</h3>
-                                <p class="text-xs text-[var(--text-muted)]">{{ item.theme }} / {{ item.colorway }}</p>
-                            </div>
-                            <span class="rounded-[var(--radius-pill)] border border-[var(--border-color)] px-2 py-1 text-xs text-[var(--text-secondary)]">真实基线</span>
-                        </header>
+                <!--
+                    窗口构造刻意照着真实 macOS 窗口来：工具栏和侧栏是导航层（玻璃，透出窗体底纹），
+                    内容区是内容层（实心）。玻璃主题之外这些类是惰性的，看起来和原来一样。
 
-                        <div class="flex min-w-0 flex-1 flex-col gap-4 p-4">
-                            <div class="flex min-w-0 flex-wrap items-center gap-2">
-                                <Button size="sm" variant="primary">小 24/28</Button>
-                                <Button>中 30/34</Button>
-                                <Button variant="secondary">默认 md</Button>
-                                <IconButton title="添加">
-                                    <span class="i-lucide-plus h-4 w-4"></span>
-                                </IconButton>
-                            </div>
-
-                            <SegmentedControl
-                                v-model="matrixSegment[item.key]"
-                                :options="[
-                                    {label: '编辑', value: '编辑'},
-                                    {label: '预览', value: '预览'},
-                                    {label: '历史', value: '历史'},
+                    镜面高光（sc-rim）挂在**窗口**上而不是各个分区上：一块玻璃的边属于整块玻璃。
+                    挂到分区上会得到几圈方角高光，在窗口的圆角处被斜切——上一版就是这个毛病。
+                -->
+                <div class="sc-window sc-rim">
+                    <div class="sc-toolbar sc-glass">
+                        <div class="sc-seg" role="group">
+                            <button
+                                v-for="m in [
+                                    {v: 'write', l: '写作'},
+                                    {v: 'plot', l: '剧情'},
+                                    {v: 'review', l: '审阅'},
                                 ]"
-                                aria-label="视图"
-                            />
+                                :key="m.v"
+                                type="button"
+                                class="sc-seg__item"
+                                :aria-pressed="viewMode === m.v"
+                                @click="viewMode = m.v"
+                            >
+                                {{ m.l }}
+                            </button>
+                        </div>
 
-                            <FormGroup legend="设置" description="FormGroup / FormRow / SearchInput">
-                                <FormRow label="搜索" description="原生 search + pill" :for="`matrix-search-${item.key}`">
-                                    <SearchInput :id="`matrix-search-${item.key}`" v-model="matrixSearch[item.key]" placeholder="搜索章节" />
-                                </FormRow>
-                                <FormRow label="字数" description="Reka NumberField" :for="`matrix-number-${item.key}`">
-                                    <FormNumberInput :id="`matrix-number-${item.key}`" v-model="matrixNumber[item.key]" :min="0" :max="99" />
-                                </FormRow>
-                            </FormGroup>
+                        <div class="sc-secondary flex items-center gap-2">
+                            <span class="i-lucide-file-text h-4 w-4"></span>
+                            <span>{{ chapter }}</span>
+                            <span class="sc-badge sc-badge--warning"><span class="sc-dot"></span>未保存</span>
+                        </div>
 
-                            <div class="grid min-w-0 gap-3 sm:grid-cols-2">
-                                <FormSelect
-                                    :id="`matrix-format-${item.key}`"
-                                    v-model="matrixFormat[item.key]"
-                                    :options="formatOptions"
-                                    aria-label="导出格式"
-                                />
-                                <Dropdown :items="menuItems" root-class="relative w-full" compact @select="(value) => selectMatrixMenu(item.key, value)">
-                                    <Button variant="secondary" class="w-full justify-between">
-                                        <span>菜单 · {{ matrixMenuSelection[item.key] || "选择" }}</span>
-                                        <span class="i-lucide-chevron-down h-4 w-4"></span>
-                                    </Button>
-                                </Dropdown>
+                        <div class="ml-auto flex items-center gap-1">
+                            <button class="sc-icon-btn" title="搜索"><span class="i-lucide-search h-4 w-4"></span></button>
+                            <button class="sc-icon-btn" title="历史"><span class="i-lucide-history h-4 w-4"></span></button>
+                            <button class="sc-icon-btn" title="设置"><span class="i-lucide-settings h-4 w-4"></span></button>
+                            <button class="sc-btn sc-btn--primary sc-btn--sm">
+                                <span class="i-lucide-sparkles h-4 w-4"></span>续写
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-0 md:grid-cols-[220px_1fr_260px]">
+                        <!-- 章节列表 -->
+                        <div class="sc-sidebar sc-glass p-4" style="border-right: var(--border-w) solid var(--divider)">
+                            <div class="sc-muted mb-3">章节</div>
+                            <div class="sc-list">
+                                <div
+                                    v-for="c in chapters"
+                                    :key="c.id"
+                                    class="sc-list__item"
+                                    :aria-current="activeChapterId === c.id"
+                                    @click="activeChapterId = c.id"
+                                >
+                                    <span
+                                        class="h-4 w-4 shrink-0"
+                                        :class="c.state === 'empty' ? 'i-lucide-file-plus' : 'i-lucide-file-text'"
+                                    ></span>
+                                    <span class="truncate">{{ c.label }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 属性表单 -->
+                        <div class="sc-content sc-panel__body">
+                            <div class="sc-tabs">
+                                <button
+                                    v-for="t in tabs"
+                                    :key="t.value"
+                                    type="button"
+                                    class="sc-tab"
+                                    :aria-selected="activeTab === t.value"
+                                    @click="activeTab = t.value"
+                                >
+                                    {{ t.label }}
+                                </button>
                             </div>
 
-                            <div class="nb-ui-popover-surface nb-ui-surface-rim min-h-32 overflow-hidden p-4" data-material-probe="large">
-                                <div class="flex h-full min-h-24 flex-col justify-between gap-3">
-                                    <div>
-                                        <p class="text-xs uppercase tracking-[0.12em] text-[var(--text-muted)]">large material probe</p>
-                                        <p class="mt-2 text-sm text-[var(--text-secondary)]">大容器显式消费 rim；小菜单保持独立的 menu surface。</p>
-                                    </div>
-                                    <div class="flex flex-wrap gap-2 text-xs text-[var(--text-muted)]">
-                                        <span>blur {{ item.theme === "nbook" ? "8px" : "theme" }}</span>
-                                        <span>·</span>
-                                        <span>rim modifier</span>
-                                    </div>
+                            <div class="sc-field">
+                                <label class="sc-label" for="f-title">标题</label>
+                                <input id="f-title" v-model="chapter" class="sc-input" />
+                            </div>
+
+                            <div class="sc-field">
+                                <label class="sc-label" for="f-sum">一句话梗概</label>
+                                <textarea id="f-sum" v-model="summary" class="sc-textarea"></textarea>
+                                <span class="sc-hint">用于生成续写提示，建议不超过两行。</span>
+                            </div>
+
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="sc-field">
+                                    <label class="sc-label" for="f-goal">字数目标</label>
+                                    <input id="f-goal" v-model="wordGoal" class="sc-input" />
+                                </div>
+                                <div class="sc-field">
+                                    <label class="sc-label" for="f-bad">字数目标（错误态）</label>
+                                    <input id="f-bad" v-model="invalidGoal" class="sc-input sc-input--invalid" />
+                                    <span class="sc-error">目标必须大于 0。</span>
                                 </div>
                             </div>
 
-                            <Notification
-                                v-if="matrixNoticeOpen[item.key]"
-                                tone="info"
-                                title="已保存"
-                                message="通知消费独立的 20px radius 与主题 elevation。"
-                                dismissible
-                                @dismiss="matrixNoticeOpen[item.key] = false"
-                            />
-
-                            <div class="flex flex-wrap gap-2">
-                                <Button variant="secondary" @click="matrixStandardOpen[item.key] = true">打开 standard</Button>
-                                <Button variant="danger" @click="matrixAlertOpen[item.key] = true">打开 alert</Button>
-                                <Button variant="ghost" @click="matrixWindowOpen[item.key] = true">打开窗口</Button>
+                            <div class="flex flex-wrap items-center gap-6">
+                                <div class="sc-switch" role="switch" :aria-checked="autosave" @click="autosave = !autosave">
+                                    <span class="sc-switch__track"><span class="sc-switch__thumb"></span></span>
+                                    <span>自动保存</span>
+                                </div>
+                                <div class="sc-switch" role="switch" :aria-checked="publish" @click="publish = !publish">
+                                    <span class="sc-switch__track"><span class="sc-switch__thumb"></span></span>
+                                    <span>发布到站点</span>
+                                </div>
                             </div>
-
-                            <Dialog
-                                v-model="matrixStandardOpen[item.key]"
-                                presentation="standard"
-                                title="编辑章节"
-                                size="md"
-                                show-cancel
-                                :teleport-target="false"
-                            >
-                                <p>standard 用于设置和表单，按钮右对齐，面板消费 --radius-dialog。</p>
-                            </Dialog>
-                            <Dialog
-                                v-model="matrixAlertOpen[item.key]"
-                                presentation="alert"
-                                title="删除章节？"
-                                size="sm"
-                                show-cancel
-                                confirm-label="删除"
-                                :teleport-target="false"
-                            >
-                                <p>短确认使用 alertdialog、等宽按钮和取消优先焦点。</p>
-                            </Dialog>
-                            <DialogWindow v-model="matrixWindowOpen[item.key]" title="章节工具" :width="360">
-                                <p>DialogWindow 使用 --radius-window、toolbar surface 与 32px 标题栏。</p>
-                            </DialogWindow>
                         </div>
-                    </article>
+
+                        <!-- 状态面板 -->
+                        <div class="sc-sidebar sc-glass p-4" style="border-left: var(--border-w) solid var(--divider)">
+                            <div class="sc-muted mb-3">本章状态</div>
+                            <div class="flex flex-wrap gap-2">
+                                <span v-for="b in badges" :key="b.label" class="sc-badge" :class="`sc-badge--${b.tone}`">
+                                    <span class="sc-dot"></span>{{ b.label }}
+                                </span>
+                            </div>
+                            <hr class="sc-divider my-4" />
+                            <div class="sc-secondary flex flex-col gap-2">
+                                <div class="flex justify-between"><span>字数</span><span class="sc-mono">1,842</span></div>
+                                <div class="flex justify-between"><span>伏笔</span><span class="sc-mono">3 未回收</span></div>
+                                <div class="flex justify-between"><span>上次同步</span><span class="sc-mono">3 分钟前</span></div>
+                            </div>
+                            <hr class="sc-divider my-4" />
+                            <button class="sc-btn w-full"><span class="i-lucide-git-compare h-4 w-4"></span>对比上一版</button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
-            <section class="flex flex-col gap-3" aria-labelledby="matrix-notes-title">
-                <h2 id="matrix-notes-title" class="sc-title sc-secondary">② 材料与语义检查点</h2>
-                <div class="grid gap-4 md:grid-cols-3">
+            <!-- ── ② 元素对照 ────────────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <h2 class="sc-title sc-secondary">② 元素对照</h2>
+                <div class="grid gap-4 md:grid-cols-2">
                     <div class="sc-panel">
-                        <div class="sc-panel__head"><span class="sc-title">小浮层</span></div>
-                        <div class="sc-panel__body text-sm text-[var(--text-secondary)]">nbook 菜单 / select 只消费 8px 纯 blur，不挂 rim、不挂面渐变。</div>
+                        <div class="sc-panel__head"><span class="sc-title">按钮</span></div>
+                        <div class="sc-panel__body">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button class="sc-btn sc-btn--primary">主操作</button>
+                                <button class="sc-btn">次操作</button>
+                                <button class="sc-btn sc-btn--ghost">幽灵</button>
+                                <button class="sc-btn sc-btn--danger">删除</button>
+                                <button class="sc-btn" disabled>禁用</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button class="sc-btn sc-btn--sm">小</button>
+                                <button class="sc-btn">中</button>
+                                <button class="sc-btn sc-btn--lg">大</button>
+                                <button class="sc-icon-btn"><span class="i-lucide-plus h-4 w-4"></span></button>
+                                <span class="sc-muted">Tab 聚焦看焦点环</span>
+                            </div>
+                        </div>
                     </div>
+
                     <div class="sc-panel">
-                        <div class="sc-panel__head"><span class="sc-title">大容器</span></div>
-                        <div class="sc-panel__body text-sm text-[var(--text-secondary)]">matrix 内的 400px 级卡片面消费显式 <code>nb-ui-surface-rim</code>。</div>
+                        <div class="sc-panel__head"><span class="sc-title">输入与选择</span></div>
+                        <div class="sc-panel__body">
+                            <input class="sc-input" placeholder="常态 · placeholder" />
+                            <!--
+                                这一处是**真的 nb-ui 组件**，不是 showcase 手写标记。
+                                原来是原生 <select>，弹出列表由操作系统绘制，主题一点也够不着。
+                                摆在这里就是为了能点开看浮层是不是吃到了主题的玻璃。
+                            -->
+                            <FormSelect v-model="pickedFormat" :options="formatOptions" />
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="sc-kbd">⌘</span><span class="sc-kbd">K</span>
+                                <span class="sc-muted">键帽借用控件描边与凹凸配方</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="sc-tooltip">提示气泡</span>
+                                <span class="sc-muted">浮层用 --elevation-popover</span>
+                            </div>
+                        </div>
                     </div>
+                </div>
+
+                <!--
+                    组件覆盖的现场证据。这一块是**真的 nb-ui 组件**，不是 showcase 手写标记——
+                    页面其余部分之所以手写，是因为现有 28 个组件把刻度硬编码在模板里；
+                    TimePicker 是阶段 2 之后的写法，从第一天就消费 token，所以敢放在这里。
+
+                    切到 macOS 主题它会变成滚轮，其余四套是下拉列表。两者 v-model 与键盘完全一致，
+                    换的是实现不是契约——这是「主题能提供组件实现」这条能力唯一看得见的地方。
+                -->
+                <div class="sc-panel" data-nb-override-probe>
+                    <div class="sc-panel__head">
+                        <span class="sc-title">组件覆盖：时间选择器</span>
+                        <span class="sc-muted">macOS 主题下换成滚轮，其余主题用库默认的下拉列表</span>
+                    </div>
+                    <div class="sc-panel__body">
+                        <div class="flex flex-wrap items-start gap-4">
+                            <div style="width: 220px">
+                                <TimePicker v-model="reminderAt" :step="30" min="06:00" max="23:00" />
+                            </div>
+                            <span class="sc-muted">当前值 {{ reminderAt ?? "（未选）" }} · ↑↓ 调整、Enter 开合、Esc 回滚</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── ③ 数据与浮层 ──────────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <h2 class="sc-title sc-secondary">③ 数据与浮层</h2>
+                <!--
+                    菜单刻意**压在表格上**：Liquid Glass 的折射只有在背后有细节时才看得出来，
+                    浮在平滑渐变上几乎为零。真实的菜单本来就是浮在内容之上的，这样摆也更诚实。
+                -->
+                <div class="relative grid gap-4 md:grid-cols-[1fr_320px]">
                     <div class="sc-panel">
-                        <div class="sc-panel__head"><span class="sc-title">平台边界</span></div>
-                        <div class="sc-panel__body text-sm text-[var(--text-secondary)]">Dock、壁纸和菜单栏只作场景参照，不进入公共组件 API。</div>
+                        <table class="sc-table">
+                            <thead>
+                                <tr><th>文件</th><th>状态</th><th>字数</th><th>更新</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="r in rows" :key="r.name">
+                                    <td class="sc-mono">{{ r.name }}</td>
+                                    <td><span class="sc-badge" :class="`sc-badge--${r.tone}`"><span class="sc-dot"></span>{{ r.status }}</span></td>
+                                    <td class="sc-mono">{{ r.words }}</td>
+                                    <td>{{ r.time }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="sc-popover sc-glass sc-glass--strong sc-rim absolute left-[22%] top-8 z-10 w-56">
+                        <div class="sc-popover__item"><span class="i-lucide-copy h-4 w-4"></span>复制</div>
+                        <div class="sc-popover__item"><span class="i-lucide-download h-4 w-4"></span>导出</div>
+                        <div class="sc-popover__item" style="color: var(--status-danger)">
+                            <span class="i-lucide-trash-2 h-4 w-4"></span>删除
+                        </div>
+                    </div>
+
+                    <div class="sc-panel">
+                        <div class="sc-empty">
+                            <span class="i-lucide-search-x h-6 w-6"></span>
+                            <span class="sc-title">没有匹配的结果</span>
+                            <span class="sc-muted">空态用来看留白节奏是否成立</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sc-dialog sc-glass sc-glass--strong sc-rim" style="max-width: 460px">
+                    <div class="sc-dialog__head">
+                        <span class="sc-title">放弃本次修改？</span>
+                        <button class="sc-icon-btn"><span class="i-lucide-x h-4 w-4"></span></button>
+                    </div>
+                    <div class="sc-dialog__body">未保存的段落会丢失，且无法恢复。</div>
+                    <div class="sc-dialog__foot">
+                        <button class="sc-btn">取消</button>
+                        <button class="sc-btn sc-btn--danger">放弃修改</button>
                     </div>
                 </div>
             </section>

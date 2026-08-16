@@ -139,16 +139,16 @@ onMounted(() => {
     <!-- 浮动窗口（无遮罩，页面保持可交互） -->
     <Teleport v-if="isMounted" :to="props.teleportTarget">
         <Transition name="nb-dialog-window">
-            <div v-if="modelValue" ref="windowRef" class="nb-dialog-window fixed flex flex-col overflow-hidden border border-[var(--border-color)] text-[var(--text-main)]" :style="windowStyle">
+            <div v-if="modelValue" ref="windowRef" class="nb-dialog-window fixed flex flex-col overflow-hidden rounded-xl border border-[var(--border-color)] text-[var(--text-main)]" :style="windowStyle">
                 <!-- 标题栏（拖动手柄） -->
-                <div class="flex h-8 shrink-0 items-center gap-2 border-b border-[var(--border-color)] pr-2">
-                    <div ref="dragHandleRef" class="flex h-full min-w-0 flex-1 cursor-move touch-none select-none items-center gap-2 py-0 pl-4">
+                <div class="flex shrink-0 items-center gap-2 border-b border-[var(--border-color)] pr-2">
+                    <div ref="dragHandleRef" class="flex min-w-0 flex-1 cursor-move touch-none select-none items-center gap-2 py-2 pl-4">
                         <span class="i-lucide-grip-vertical h-4 w-4 shrink-0 text-[var(--text-muted)]"></span>
                         <slot name="header">
                             <span class="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-[var(--text-main)]">{{ title }}</span>
                         </slot>
                     </div>
-                    <IconButton v-if="closable" size="sm" title="关闭" :disabled="busy" @click="requestClose('close-button')">
+                    <IconButton v-if="closable" title="关闭" :disabled="busy" @click="requestClose('close-button')">
                         <span class="i-lucide-x h-4 w-4"></span>
                     </IconButton>
                 </div>
@@ -169,13 +169,11 @@ onMounted(() => {
 
 <style scoped>
 /* 毛玻璃窗体：透出后方页面，保证"实时看页面变化"的观感。
-   窗口是非模态浮起面，不复用 Dialog 的语义 modifier，但材料和层级仍从主题角色取。 */
+   刻意不用 .nb-ui-popover-surface 基座：需要半透明底 + backdrop-filter。 */
 .nb-dialog-window {
-    border-radius: var(--radius-window);
-    background: var(--toolbar-surface);
-    backdrop-filter: var(--overlay-blur);
-    -webkit-backdrop-filter: var(--overlay-blur);
-    box-shadow: var(--elevation-dialog);
+    background: color-mix(in srgb, var(--bg-panel) 86%, transparent);
+    backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-panel, 0 18px 48px rgba(0, 0, 0, 0.26));
 }
 
 .nb-dialog-window-enter-active,

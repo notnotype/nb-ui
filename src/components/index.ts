@@ -21,9 +21,6 @@ export {default as FileTree} from "./navigation/FileTree.vue";
 export {default as FormCheckbox} from "./form/FormCheckbox.vue";
 export {default as Combobox} from "./form/Combobox.vue";
 export {default as FormField} from "./form/FormField.vue";
-export {default as FormGroup} from "./form/FormGroup.vue";
-export {default as FormRow} from "./form/FormRow.vue";
-export {default as SearchInput} from "./form/SearchInput.vue";
 export {default as FormInput} from "./form/FormInput.vue";
 export {default as FormNumberInput} from "./form/FormNumberInput.vue";
 export {default as FormSelect} from "./form/FormSelect.vue";
@@ -43,7 +40,6 @@ export type {SkeletonShape} from "./display/Skeleton.vue";
 export type {SpinnerSize} from "./display/Spinner.vue";
 export type {TableColumn, TableDensity} from "./display/Table.vue";
 export type {TooltipPlacement} from "./feedback/Tooltip.vue";
-export type {DialogPresentation} from "./feedback/Dialog.vue";
 export type {TimePickerEmits, TimePickerProps} from "./form/time-picker-contract";
 export {
     TIME_PICKER_DEFAULT_MAX,
