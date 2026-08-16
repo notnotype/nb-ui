@@ -282,6 +282,16 @@ CSS 侧从 Chrome 139 起有 `corner-shape`，所以这一档**技术上**做得
 
 ---
 
+### 设置表单与搜索框
+
+设置页的外框用 `FormGroup`，它默认渲染 `fieldset`，只负责组级 `legend` / `description`、`--radius-form-group`、描边和相邻行 divider；不要在每个行里再套 Panel。`FormRow` 的左侧是 label/description，右侧 slot 放真实控件，只有传入明确 `for` 时才生成 `<label>`，避免把一个 label 错绑到多个交互元素。小屏由组件切成上下两行。
+
+`SearchInput` 只解决原生 `<input type="search">`、`--search-h`、`--radius-pill`、Lucide Search 和可访问的清除按钮。非空且可编辑时清除按钮出现，清除会发出 `clear` 并把焦点归还输入框；搜索建议、远程查询和防抖属于页面层，不进入基础组件。需要错误描述时把它放进 `FormField`，让 FormField ARIA 上下文接通。
+
+`Dialog` 不再用 `size` 猜语义：表单、保存和设置传 `presentation="standard"`，使用 `role="dialog"`、右对齐按钮和 `--radius-dialog`；短确认和危险操作传 `presentation="alert"`，使用 `role="alertdialog"`、等宽按钮、取消优先焦点和 `--radius-alert` / `--elevation-alert`。尺寸只决定占地，不决定语义。
+
+---
+
 ## 四、排版
 
 字体栈**拉丁在前、CJK 在后**：

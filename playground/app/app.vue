@@ -53,9 +53,9 @@ const navItems = [
                 </NuxtLink>
             </nav>
 
-            <div class="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div class="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-x-5 gap-y-2">
                 <!-- 主题轴。名称与简介直接读各包的 manifest，playground 不再手抄一份 -->
-                <div data-nb-theme-switcher class="flex items-center gap-1">
+                <div data-nb-theme-switcher class="flex min-w-0 max-w-full flex-wrap items-center gap-1">
                     <span class="pr-1" style="color: var(--text-muted); font-size: 11px">主题</span>
                     <button
                         v-for="installed in theme.themes.value"
@@ -76,7 +76,7 @@ const navItems = [
                 </div>
 
                 <!-- 配色轴 -->
-                <div data-nb-colorway-switcher class="flex items-center gap-1">
+                <div data-nb-colorway-switcher class="flex min-w-0 max-w-full flex-wrap items-center gap-1">
                     <span class="pr-1" style="color: var(--text-muted); font-size: 11px">配色</span>
                     <button
                         v-for="id in colorway.colorwayIds"
