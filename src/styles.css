@@ -14,7 +14,7 @@
  * 同一条规则用 :focus 覆盖原生控件、:focus-within 覆盖包装容器（Combobox/TagInput）。
  */
 .nb-ui-control {
-    border-color: var(--border-color);
+    border-color: var(--control-outline, var(--border-color));
 }
 
 .nb-ui-control:focus,

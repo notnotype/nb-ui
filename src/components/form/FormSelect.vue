@@ -93,7 +93,7 @@ function handleUpdate(value: unknown): void {
             :id="controlId"
             :aria-describedby="field?.ariaDescribedby.value"
             :aria-invalid="isInvalid || undefined"
-            class="nb-ui-control flex h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--bg-input)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            class="nb-ui-control flex h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--control-surface)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             :class="isInvalid ? 'nb-ui-control-invalid' : ''"
         >
             <SelectValue class="min-w-0 truncate">{{ selectedLabel }}</SelectValue>

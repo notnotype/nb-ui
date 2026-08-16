@@ -174,7 +174,7 @@ const optionSizeClass = computed(() => (props.size === "sm" ? "px-2 py-1.5 text-
     <div ref="rootRef" class="relative min-w-0">
         <!-- 触发器：输入框 + 展开箭头 -->
         <div
-            class="nb-ui-control flex items-center border bg-[var(--bg-input)] transition-colors hover:border-[var(--border-strong)]"
+            class="nb-ui-control flex items-center border bg-[var(--control-surface)] transition-colors hover:border-[var(--border-strong)]"
             :class="[
                 controlSizeClass,
                 props.disabled ? 'cursor-not-allowed opacity-60' : '',

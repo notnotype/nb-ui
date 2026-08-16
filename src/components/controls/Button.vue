@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
 
 function variantClass(): string {
     if (props.variant === "secondary") {
-        return "border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-main)] hover:bg-[var(--bg-hover)]";
+        return "border-[var(--button-outline)] bg-[var(--button-surface)] text-[var(--text-main)] hover:bg-[var(--bg-hover)]";
     }
     if (props.variant === "subtle") {
         return "border-transparent bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]";

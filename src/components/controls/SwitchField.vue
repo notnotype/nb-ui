@@ -16,7 +16,7 @@ const emit = defineEmits<{
 
 <template>
     <!-- 紧凑开关字段 -->
-    <button type="button" role="switch" class="nb-ui-focus-ring flex w-full items-center justify-between gap-4 rounded-[var(--radius-control)] border border-[var(--border-color)] bg-[var(--bg-input)] px-3 py-2 text-left transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-55" :disabled="props.disabled" :aria-checked="props.modelValue" @click="emit('update:modelValue', !props.modelValue)">
+    <button type="button" role="switch" class="nb-ui-focus-ring flex w-full items-center justify-between gap-4 rounded-[var(--radius-control)] border border-[var(--control-outline)] bg-[var(--control-surface)] px-3 py-2 text-left transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-55" :disabled="props.disabled" :aria-checked="props.modelValue" @click="emit('update:modelValue', !props.modelValue)">
         <span class="min-w-0">
             <span class="block text-sm text-[var(--text-main)]">{{ props.label }}</span>
             <span v-if="props.description" class="mt-0.5 block text-xs text-[var(--text-muted)]">{{ props.description }}</span>

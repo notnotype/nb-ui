@@ -62,13 +62,13 @@ const containerSizeClass = computed(() => (props.size === "sm" ? "min-h-7 gap-1 
 const tagSizeClass = computed(() => (props.size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1 text-xs"));
 const tagToneClass = computed(() => (props.tone === "accent"
     ? "bg-[var(--accent-bg)] text-[var(--accent-text)]"
-    : "border border-[var(--border-color)] bg-[var(--bg-panel)] text-[var(--text-main)]"));
+    : "border border-[var(--control-outline)] bg-[var(--control-surface)] text-[var(--text-main)]"));
 </script>
 
 <template>
     <!-- 标签输入容器：invalid 视觉与其它表单控件一致 -->
     <div
-        class="nb-ui-control flex flex-wrap items-center rounded-[var(--radius-control)] border bg-[var(--bg-input)] transition-colors"
+        class="nb-ui-control flex flex-wrap items-center rounded-[var(--radius-control)] border bg-[var(--control-surface)] transition-colors"
         :class="[
             containerSizeClass,
             props.disabled ? 'cursor-not-allowed opacity-60' : '',

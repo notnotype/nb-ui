@@ -36,7 +36,7 @@ const field = useFormFieldContext();
             class="peer sr-only"
             @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
         >
-        <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border bg-[var(--bg-input)] text-transparent transition-colors peer-checked:border-[var(--accent-main)] peer-checked:bg-[var(--accent-main)] peer-checked:text-[var(--text-inverse)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent-main)]" :class="field?.invalid.value ? 'border-[var(--status-danger)]' : 'border-[var(--border-strong)]'">
+        <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border bg-[var(--control-surface)] text-transparent transition-colors peer-checked:border-[var(--accent-main)] peer-checked:bg-[var(--accent-main)] peer-checked:text-[var(--text-inverse)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent-main)]" :class="field?.invalid.value ? 'border-[var(--status-danger)]' : 'border-[var(--control-outline)]'">
             <span class="i-lucide-check h-3 w-3"></span>
         </span>
         <span>{{ props.label }}</span>

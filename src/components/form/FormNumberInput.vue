@@ -55,7 +55,7 @@ function updateValue(raw: string): void {
         :step="props.step"
         :aria-describedby="field?.ariaDescribedby.value"
         :aria-invalid="field?.invalid.value || undefined"
-        class="nb-ui-control h-9 w-full rounded-[var(--radius-control)] border bg-[var(--bg-input)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+        class="nb-ui-control h-9 w-full rounded-[var(--radius-control)] border bg-[var(--control-surface)] px-3 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
         :class="field?.invalid.value ? 'nb-ui-control-invalid' : ''"
         @input="updateValue(($event.target as HTMLInputElement).value)"
     >

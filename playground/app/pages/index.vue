@@ -1,126 +1,10 @@
 <script setup lang="ts">
-import {computed, nextTick, onMounted, ref, watch} from "vue";
+import {ref} from "vue";
 import {useTheme} from "../composables/useTheme";
 import {useColorway} from "../composables/useColorway";
 
 const theme = useTheme();
 const colorway = useColorway();
-
-// ── 实时读数：切主题时把关键取值读出来，省得回去翻 themes.css ──────────────────
-const READOUT = [
-    {key: "--radius-control", label: "控件圆角"},
-    {key: "--radius-panel", label: "面板圆角"},
-    {key: "--control-h-md", label: "控件高"},
-    {key: "--text-sm", label: "正文字号"},
-    {key: "--border-w", label: "描边"},
-    {key: "--leading-ui", label: "行高"},
-    {key: "--tracking-ui", label: "字距"},
-] as const;
-
-const readout = ref<{label: string; value: string}[]>([]);
-const surfaceRaise = ref("");
-const elevationRaised = ref("");
-const fontUi = ref("");
-const surfaceBlur = ref("");
-const refraction = ref("");
-
-type DebugLens = "none" | "soft" | "strong";
-
-const debugBlur = ref(8);
-const debugTint = ref(14);
-const debugBrightness = ref(0.72);
-const debugLens = ref<DebugLens>("none");
-const debugLensOptions = [
-    {label: "关闭 · 对齐基线", value: "none"},
-    {label: "弱档 · nbook-lens-sm", value: "soft"},
-    {label: "强档 · nbook-lens", value: "strong"},
-];
-
-function clampDebugValue(value: number | null, min: number, max: number, fallback: number): number {
-    if (value === null || !Number.isFinite(value)) {
-        return fallback;
-    }
-    return Math.min(Math.max(value, min), max);
-}
-
-function updateDebugBlur(value: number | null): void {
-    debugBlur.value = clampDebugValue(value, 0, 16, 8);
-    applyDebugValues();
-}
-
-function updateDebugTint(value: number | null): void {
-    debugTint.value = clampDebugValue(value, 0, 30, 14);
-    applyDebugValues();
-}
-
-function updateDebugBrightness(value: number | null): void {
-    debugBrightness.value = clampDebugValue(value, 0.6, 1.3, 0.72);
-    applyDebugValues();
-}
-
-function updateDebugLens(value: string): void {
-    debugLens.value = value === "soft" || value === "strong" ? value : "none";
-    applyDebugValues();
-}
-const debugDirty = ref(false);
-const debugLensSuffix = computed(() => {
-    if (debugLens.value === "soft") {
-        return ' url("#nbook-lens-sm")';
-    }
-    if (debugLens.value === "strong") {
-        return ' url("#nbook-lens")';
-    }
-    return "";
-});
-const debugFilterValue = computed(
-    () => `blur(${debugBlur.value}px) saturate(190%) brightness(${debugBrightness.value.toFixed(2)})${debugLensSuffix.value}`,
-);
-const debugSurfaceValue = computed(() => `color-mix(in srgb, var(--bg-sidebar) ${debugTint.value}%, transparent)`);
-
-function resetDebugControls(): void {
-    const appearance = typeof document !== "undefined" ? document.documentElement.dataset.nbAppearance : undefined;
-    debugBlur.value = 8;
-    debugTint.value = 14;
-    debugBrightness.value = appearance === "light" ? 1.14 : 0.72;
-    debugLens.value = "none";
-}
-
-function applyDebugValues(): void {
-    if (typeof document === "undefined" || theme.current.value !== "nbook") {
-        return;
-    }
-    document.documentElement.style.setProperty("--overlay-blur", debugFilterValue.value);
-    document.documentElement.style.setProperty("--overlay-surface", debugSurfaceValue.value);
-    debugDirty.value = true;
-}
-
-function resetDebugValues(): void {
-    if (typeof document !== "undefined") {
-        document.documentElement.style.removeProperty("--overlay-blur");
-        document.documentElement.style.removeProperty("--overlay-surface");
-    }
-    resetDebugControls();
-    debugDirty.value = false;
-}
-
-function refreshReadout(): void {
-    const cs = getComputedStyle(document.documentElement);
-    readout.value = READOUT.map((item) => ({label: item.label, value: cs.getPropertyValue(item.key).trim() || "—"}));
-    surfaceRaise.value = cs.getPropertyValue("--surface-raise").trim();
-    elevationRaised.value = cs.getPropertyValue("--elevation-raised").trim();
-    surfaceBlur.value = cs.getPropertyValue("--glass-blur").trim();
-    refraction.value = cs.getPropertyValue("--glass-lens").trim();
-    fontUi.value = (cs.getPropertyValue("--font-ui").split(",")[0] ?? "").replaceAll('"', "").trim();
-}
-
-onMounted(() => {
-    resetDebugControls();
-    void nextTick(refreshReadout);
-});
-watch([theme.current, colorway.current], () => {
-    resetDebugValues();
-    void nextTick(refreshReadout);
-});
 
 // ── 演示状态 ────────────────────────────────────────────────────────────────
 const activeTab = ref("outline");
@@ -191,16 +75,6 @@ const badges = [
                         {{ theme.active.value?.manifest.description ?? "一个主题都没装是受支持的状态：界面能用，只是没有设计感。" }}
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span v-for="item in readout" :key="item.label" class="sc-kbd">
-                            {{ item.label }} {{ item.value }}
-                        </span>
-                        <span class="sc-kbd">字体 {{ fontUi }}</span>
-                        <span class="sc-kbd">玻璃 {{ surfaceBlur === "none" ? "无" : surfaceBlur }}</span>
-                        <span class="sc-kbd">边缘折射 {{ refraction === "none" ? "无" : "有" }}</span>
-                        <span class="sc-kbd">控件渐变 {{ surfaceRaise === "none" ? "无" : "有" }}</span>
-                        <span class="sc-kbd">控件阴影 {{ elevationRaised === "none" ? "无" : "有" }}</span>
-                    </div>
                 </section>
 
 
@@ -466,89 +340,6 @@ const badges = [
                 </div>
             </section>
             </div>
-            <aside
-                v-if="theme.current.value === 'nbook'"
-                class="sc-debug-rail"
-                aria-label="NeuroBook 主题变量调节"
-            >
-                <section
-                    class="sc-debug-panel"
-                    data-theme-debug-panel
-                    aria-labelledby="theme-debug-title"
-                >
-                    <div class="sc-debug-panel__head">
-                        <div>
-                            <p class="sc-debug-panel__eyebrow">LIVE TUNING / NBOOK</p>
-                            <h2 id="theme-debug-title" class="sc-debug-panel__title">变量调节</h2>
-                        </div>
-                        <span class="sc-debug-panel__status" :data-active="debugDirty">
-                            {{ debugDirty ? "临时覆盖" : "主题默认" }}
-                        </span>
-                    </div>
-                    <p class="sc-debug-panel__hint">
-                        右侧固定显示，改动立即作用到下面的真实浮层。只改当前页面，不写回主题文件。
-                    </p>
-
-                    <div class="sc-debug-panel__controls">
-                        <FormField label="浮层模糊 · --overlay-blur" description="0–16px；影响真实浮层">
-                            <FormNumberInput
-                                :model-value="debugBlur"
-                                :min="0"
-                                :max="16"
-                                :step="1"
-                                aria-label="浮层模糊半径"
-                                data-debug-blur
-                                @update:model-value="updateDebugBlur"
-                            />
-                        </FormField>
-
-                        <FormField label="面色透明度 · --overlay-surface" description="0–30%；只调浮层底色">
-                            <FormNumberInput
-                                :model-value="debugTint"
-                                :min="0"
-                                :max="30"
-                                :step="1"
-                                aria-label="浮层面色透明度"
-                                data-debug-tint
-                                @update:model-value="updateDebugTint"
-                            />
-                        </FormField>
-
-                        <FormField label="亮度 · brightness()" description="0.60–1.30；昼夜配方方向相反">
-                            <FormNumberInput
-                                :model-value="debugBrightness"
-                                :min="0.6"
-                                :max="1.3"
-                                :step="0.01"
-                                aria-label="浮层 brightness"
-                                data-debug-brightness
-                                @update:model-value="updateDebugBrightness"
-                            />
-                        </FormField>
-
-                        <FormField label="边缘折射 · url(#nbook-lens)" description="默认关闭，用来复现背景采样错位">
-                            <FormSelect
-                                id="debug-lens"
-                                :model-value="debugLens"
-                                :options="debugLensOptions"
-                                aria-label="浮层边缘折射"
-                                @update:model-value="updateDebugLens"
-                            />
-                        </FormField>
-                    </div>
-
-                    <div class="sc-debug-panel__readout">
-                        <span class="sc-debug-panel__eyebrow">当前声明</span>
-                        <code>{{ debugFilterValue }}</code>
-                        <code>{{ debugSurfaceValue }}</code>
-                    </div>
-
-                    <div class="sc-debug-panel__foot">
-                        <Button variant="ghost" size="sm" @click="resetDebugValues">恢复主题默认</Button>
-                        <span>仅影响本页</span>
-                    </div>
-                </section>
-            </aside>
         </div>
     </main>
 </template>

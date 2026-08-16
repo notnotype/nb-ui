@@ -494,6 +494,15 @@
 .border-\[var\(--border-strong\)\] {
   border-color: var(--border-strong);
 }
+.border-\[var\(--button-outline\)\] {
+  border-color: var(--button-outline);
+}
+.border-\[var\(--control-outline\)\] {
+  border-color: var(--control-outline);
+}
+.border-\[var\(--panel-outline\)\] {
+  border-color: var(--panel-outline);
+}
 .border-\[var\(--status-danger\)\] {
   border-color: var(--status-danger);
 }
@@ -509,9 +518,6 @@
 .bg-\[var\(--bg-hover\)\] {
   background-color: var(--bg-hover);
 }
-.bg-\[var\(--bg-input\)\] {
-  background-color: var(--bg-input);
-}
 .bg-\[var\(--bg-panel\)\] {
   background-color: var(--bg-panel);
 }
@@ -521,11 +527,20 @@
 .bg-\[var\(--border-color\)\] {
   background-color: var(--border-color);
 }
+.bg-\[var\(--button-surface\)\] {
+  background-color: var(--button-surface);
+}
+.bg-\[var\(--control-surface\)\] {
+  background-color: var(--control-surface);
+}
 .bg-\[var\(--overlay-bg\,rgba\(0\,0\,0\,0\.4\)\)\] {
   background-color: var(--overlay-bg,rgba(0,0,0,0.4));
 }
 .bg-\[var\(--overlay-item-active\)\] {
   background-color: var(--overlay-item-active);
+}
+.bg-\[var\(--panel-surface\)\] {
+  background-color: var(--panel-surface);
 }
 .bg-\[var\(--status-danger\)\] {
   background-color: var(--status-danger);
@@ -1063,7 +1078,7 @@
   outline-offset: 2px;
 }
 .nb-ui-control {
-  border-color: var(--border-color);
+  border-color: var(--control-outline, var(--border-color));
 }
 .nb-ui-control:focus, .nb-ui-control:focus-within {
   border-color: var(--accent-main);

@@ -6,9 +6,8 @@ import type {TabsItem} from "../../../src/components/controls/Tabs.vue";
 import type {TableColumn} from "../../../src/components/display/Table.vue";
 import type {BadgeTone} from "../../../src/components/display/Badge.vue";
 
-// 这一页渲染的是**当前尚未重构的 nb-ui 组件**（阶段 1 只换了地基，没动组件）。
-// 它对主题切换基本不响应——组件把尺寸刻度硬编码在模板里，这正是阶段 2 要修的问题。
-// 留着它是为了有个「改造前」的对照面。
+// 这一页渲染当前 nb-ui 公共组件，重点观察 NeuroBook 的纸面、器械和控件表面角色是否一致。
+// 尺寸与行为仍由组件合同负责；主题切换只改变已经登记的形状、颜色与材料角色。
 const notification = useNotification();
 const dialogOpen = ref(false);
 const windowOpen = ref(false);
@@ -90,10 +89,9 @@ const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warnin
     >
         <section class="mx-auto max-w-5xl space-y-6">
             <header>
-                <h1 class="text-2xl font-semibold">组件画廊（改造前）</h1>
+                <h1 class="text-2xl font-semibold">组件画廊</h1>
                 <p class="mt-2 text-sm text-[var(--text-secondary)]">
-                    当前 nb-ui 的 28 个组件。它们还没有消费设计 token，所以**切换主题时这一页基本不会变**——
-                    这正是阶段 2 要解决的问题。主题判断请看
+                    这里展示 nb-ui 公共组件在当前主题下的真实状态。NeuroBook 将暖纸内容面、冷色器械面和控件表面分开，主题判断请看
                     <NuxtLink to="/" class="underline">主题对照页</NuxtLink>。
                 </p>
             </header>
@@ -117,7 +115,7 @@ const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warnin
                     ]" />
                     <SwitchField v-model="enabled" label="启用功能" description="继承 llmlint 的轻量开关样式。" />
                     <Dropdown :items="menuItems" @select="notification.info(`选择了 ${$event}`)">
-                        <button class="h-9 w-full rounded-md border border-[var(--border-color)] bg-[var(--bg-input)] px-3 text-left text-sm">打开菜单（方向键可导航）</button>
+                        <Button variant="secondary" block class="justify-start">打开菜单（方向键可导航）</Button>
                     </Dropdown>
                     <div class="flex items-center gap-2">
                         <IconButton title="通知" variant="accent" @click="notification.success('操作成功', {title: '通知'})">
