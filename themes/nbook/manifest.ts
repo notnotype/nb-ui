@@ -49,8 +49,7 @@ export const manifest: NbThemeManifest = {
             name: "--glass-blur-strong",
             fallback: "none",
             description:
-                "菜单、对话框这类浮层的磨砂配方。半径比 macOS 小（14px 对 34px）："
-                + "半径越大，背后的形状与明暗掉得越快，最后只剩「有一层东西挡着」，反而不像玻璃。",
+                "大容器的纯 blur fallback（14px）；真实浮层改由 --overlay-blur 使用 8px 纯 blur，完整折射强档由 --glass-lens-strong 提供。",
         },
         {
             name: "--glass-lens",

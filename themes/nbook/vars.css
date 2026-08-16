@@ -9,7 +9,7 @@
  *    查不到任何依据说汉字该用负字距（反而查到「请勿据此直接套用到汉字」的明确提醒），
  *    所以这里不抄。字体栈保持**拉丁在前、CJK 在后**：中文字体自带的拉丁字形质量普遍较差，
  *    放在前面会把西文一起接管。（有中文技术文章主张相反顺序，来源是二手转述，本主题不采纳。）
- * ③ **浮层薄糊**。半径比 macos 小（14px 对 34px），压暗 / 提亮交给 brightness 而不是厚 tint。
+ * ③ **浮层薄糊**。浮层角色 `--overlay-blur` 用 10px 纯 blur；大容器的完整折射强档仍为 14px。
  *    这不是省成本，是观感判断：半径越大，背后的形状与明暗掉得越快，最后只剩「有一层东西挡着」，
  *    读起来是塑料板不是玻璃。详见下面 --glass-blur 那一段。
  *
@@ -95,24 +95,11 @@
      *
      * 原因不玄：**玻璃的质感来自背后还认得出东西**——色块的位置、明暗的走向、边缘被挤压的
      * 那一下形变。半径越大，这些信息掉得越快，最后只剩「有一层东西」。Apple 的 Liquid Glass
-     * 本来也不是重磨砂，它把力气花在边缘折射与镜面上，模糊只负责让背后的字读不出来。
+     * 本来也不是重磨砂，模糊只负责让背后的字读不出来。
      *
-     * 18px 试过一轮，仍然偏厚：菜单压在表格上只能看出一点行带的影子，读起来还是「一层色」。
-     * **10px** 是第二轮的落点——背后的字仍然读不出（这是玻璃的下限，读得出就成了透明片），
-     * 而形状、明暗、色块全都在。
-     *
-     * 顺带一个好处：折射终于看得见了。位移滤镜挤压的是背后的像素，48px 下背后已经没有
-     * 高频内容可挤（上一轮记的「blur-only 与 blur+lens 截图肉眼分不出」正是这个），
-     * 收到 10px 之后那一层才重新有东西可做。
-     *
-     * 压暗 / 提亮从 tint 挪到 brightness：两者都能拉开浮层与背景的对比，但 brightness 是
-     * 等比缩放，**保留背后的结构**；tint 是往一个平色上做 alpha 合成，直接把结构抹掉。
-     * 同样的可读性，走 brightness 看起来是玻璃，走 tint 看起来是塑料板。
-     *
-     * **strong 档（浮层）另有一条修正，方向和上面相反。** 10px 太薄了：浮层压在一块平色卡片上时
-     * 根本看不出它在糊什么，读起来就是一个深灰盒子。放到 14px，配合下面把 tint 和压暗一起放松，
-     * 背后的形状才既软下来又还认得出。半径不能再往上推——24px / 32px / 44px 三档都实测过，
-     * 背景被抹成一片均匀的橄榄色，颜色全丢，那正是「塑料板」。
+     * 18px 试过一轮，仍然偏厚；8px 是浮层纯 blur 基线：背后的字仍然读不出，而形状、明暗、
+     * 色块还在。大容器保留 14px 的纯 blur fallback 与完整折射档；小浮层不消费这两个强档，
+     * 改由下方的 --overlay-blur 明确取 8px，避免 SVG 位移采样把背景纹理推移。
      */
     --glass-blur: blur(8px) saturate(190%) brightness(1.12);
     --glass-blur-strong: blur(14px) saturate(190%) brightness(1.14);
@@ -134,6 +121,7 @@
      */
     --glass-lens: blur(8px) saturate(190%) brightness(1.12) url("#nbook-lens-sm");
     --glass-lens-strong: blur(14px) saturate(190%) brightness(1.14) url("#nbook-lens");
+    /* 大容器对照面消费上面的完整折射强档；浮层角色在下方单独映射到纯 blur 基线。 */
 
     /* 镜面高光只画**整块玻璃的轮廓**（窗口、菜单、对话框），不画贴在里面的分区：
        分区自身圆角是 0，而宿主是大圆角 + overflow: hidden，方角高光会在圆角处被斜切成一段 */
@@ -193,15 +181,16 @@
      */
     --sidebar-surface: color-mix(in srgb, var(--bg-sidebar) 26%, transparent);
     --toolbar-surface: color-mix(in srgb, var(--bg-sidebar) 30%, transparent);
-    /* tint 只负责压住对比、保证浮层里的字读得清，层级交给模糊 + 边缘高光 + 外阴影。
+    /* tint 只负责压住对比、保证浮层里的字读得清，层级交给模糊 + 外阴影。
        38% → 28% → 20% → 14%，四轮都是同一个方向。前三轮的理由是「模糊每收薄一档，tint 就得跟着薄」；
        这一轮反过来——模糊放厚了，tint 还得再薄一次。因为**这两样东西补的从来不是同一件事**：
        模糊管背后的字读不读得出，tint 管这块面有多不透明。真正让浮层像塑料板的是后者。 */
     --overlay-surface: color-mix(in srgb, var(--bg-sidebar) 14%, transparent);
     /* 库的浮层基座（.nb-ui-popover-surface）从这里取磨砂。
-       接上它，菜单 / 下拉 / 对话框这些**真组件**才吃得到玻璃。
+       小浮层明确消费 8px 纯 blur，不接完整 SVG 折射：`feDisplacementMap` 会移动边缘的
+       backdrop sample，造成用户所说的背景纹理错位。大容器仍可消费 `--glass-lens-strong`。
        镜面那个角色（--overlay-sheen）刻意不接：小浮层的面上不画渐变，理由见上面删 --glass-sheen 那段。 */
-    --overlay-blur: var(--glass-blur-strong);
+    --overlay-blur: blur(8px) saturate(190%) brightness(1.14);
     /*
      * 浮层里「当前项」的填充。库的默认值是配色表里那个**不透明**的 --bg-hover，
      * 压在玻璃上就是在材料上挖一块实心补丁：整块面都透着背后，唯独选中那一行是死的。
@@ -313,18 +302,15 @@
 }
 
 /*
- * 浮层的边缘折射。单独一个 @supports 块，因为 `backdrop-filter: url(#...)` 只有 Chromium 认，
- * 而 `@supports` 只能测「声明是否被接受」——测不出渲染是否正确，所以基线必须留住：
- * 不支持时上面那条纯 blur 的 --overlay-blur 仍然成立，只是少了边缘挤压那一下。
+ * 浮层的折射边界。
  *
- * 不接这一条的话，**真组件（菜单 / 下拉 / 对话框）拿到的玻璃会比对照页里手写的那块少一层**——
- * 上一轮的教训就是玻璃只活在对照页里，不能刚接通模糊又留下同一个缺口。
+ * 小浮层不接 `backdrop-filter: url(#...)`：SVG `feDisplacementMap` 会按面板局部位移图移动
+ * backdrop sample，导致高对比背景在面板边缘看起来错位。`--overlay-blur` 保留 10px 的纯 blur
+ * 基线，真正的浮层（菜单 / 下拉 / 对话框 / 时间选择器）因此不需要组件层补偿。
+ *
+ * 完整折射配方 `--glass-lens-strong` 仍留给 playground 的大容器对照面；那里有足够大的面和
+ * 明确的边缘，单独验证折射观感。这里不再用 @supports 把它强行路由进所有真实浮层。
  */
-@supports (backdrop-filter: url("#nbook-lens")) {
-    :root[data-nb-theme="nbook"] {
-        --overlay-blur: var(--glass-lens-strong);
-    }
-}
 
 /*
  * 暗色下的玻璃配方。三处方向是反的：暗色 Liquid Glass 是**压暗**不是提亮；白色镜面高光
@@ -341,13 +327,13 @@
  * 并且排在它后面。文件末尾那三个块就是这么写的，理由见那里。
  */
 :root[data-nb-theme="nbook"][data-nb-appearance="dark"] {
-    /* url() 在 blur() 之后，理由见亮色块那一段的四组实测。
-       strong 档从 10px 放到 14px，压暗从 0.56 松到 0.72——**0.56 才是暗色下浮层不通透的主因**：
-       它把背后的东西整体压掉四成多，颜色和明暗一起没了，剩下的是一块深灰板。 */
+    /* 浮层现在消费单独的 8px 纯 blur；完整的 14px 折射强档及其纯 blur fallback 只给大容器。
+       暗色仍压暗而不是提亮，避免背后的颜色被一层灰板吞掉。 */
     --glass-blur: blur(8px) saturate(160%) brightness(0.62);
     --glass-blur-strong: blur(14px) saturate(190%) brightness(0.72);
     --glass-lens: blur(8px) saturate(160%) brightness(0.62) url("#nbook-lens-sm");
     --glass-lens-strong: blur(14px) saturate(190%) brightness(0.72) url("#nbook-lens");
+    --overlay-blur: blur(8px) saturate(190%) brightness(0.72);
 
     --glass-rim:
         radial-gradient(120% 80% at 16% -10%, rgb(255 255 255 / 0.22), transparent 42%),
@@ -437,19 +423,19 @@
  *
  * 亮暗两档的配方不同（brightness 方向相反），所以这里是两个规则体而不是一个选择器列表。
  *
- * --overlay-blur 也必须显式改回不带折射的配方：它上面被 @supports 指向了
- * --glass-lens-strong，而本块把后者置为 none，不改的话浮层会连模糊一起丢掉。
+ * --overlay-blur 也必须显式降到不带折射的 8px 配方；这里不能只关掉 --glass-lens-strong，
+ * 否则窄屏浮层会继续沿用桌面强度，失去这段降级的开销收益。
  */
 @media (max-width: 768px) {
     :root[data-nb-theme="nbook"] {
-        --glass-blur-strong: blur(9px) saturate(190%) brightness(1.14);
+        --glass-blur-strong: blur(8px) saturate(190%) brightness(1.14);
         --glass-lens: none;
         --glass-lens-strong: none;
         --overlay-blur: var(--glass-blur-strong);
     }
 
     :root[data-nb-theme="nbook"][data-nb-appearance="dark"] {
-        --glass-blur-strong: blur(9px) saturate(190%) brightness(0.72);
+        --glass-blur-strong: blur(8px) saturate(190%) brightness(0.72);
         --glass-lens: none;
         --glass-lens-strong: none;
         --overlay-blur: var(--glass-blur-strong);
