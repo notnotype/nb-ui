@@ -76,7 +76,7 @@ import {useNotification} from "@notnotype/nb-ui/composables";
 - `DialogWindow`：non-modal draggable floating window (frosted glass, keeps a corner inside the viewport). Set `closeOnEsc: false` when stacked with a modal Dialog.
 - `ContextMenu`：right-click menu with one-level submenus, shortcuts, danger tone, and viewport-edge flipping (`ContextMenuItem`).
 - `Dropdown` / `IconButton` / `SegmentedControl` / `SwitchField`：compact controls with stable ids and basic ARIA semantics. `DropdownItem` supports `separator: true` rows and `tone: "danger"`; the menu is fully keyboard navigable (arrows / Home / End / Esc).
-- `FormField` / `FormInput` / `FormNumberInput` / `FormSelect` / `FormTextarea` / `FormCheckbox` / `Combobox` / `TagInput`：form primitives with common HTML attributes. `FormField` provides generated input ids, `required`, `aria-describedby`, and `aria-invalid` to nested form inputs; inputs inside an errored field render a `--status-danger` border and danger focus glow automatically. `Combobox` supports full keyboard navigation (arrows / Home / End / Enter / Esc with `aria-activedescendant`).
+- `FormField` / `FormInput` / `FormNumberInput` / `FormSelect` / `FormTextarea` / `FormCheckbox` / `Combobox` / `TagInput`：form primitives with common HTML attributes. `FormField` provides generated input ids, `required`, `aria-describedby`, and `aria-invalid` to nested form inputs; inputs inside an errored field render a `--status-danger` border and danger focus glow automatically. `FormInput` also supports a `prefix` slot, numeric `step` / `min` / `max` attributes, and a `focus` event. `FormNumberInput` keeps string editing states, custom step controls, ArrowUp/Down, and `submit` on Enter. `FormSelect` is Reka-backed and supports placeholder, rich options, `sm` sizing, fixed dropdown direction, hidden checkmarks, and `focus`; `Combobox` supports full keyboard navigation (arrows / Home / End / Enter / Esc with `aria-activedescendant`). `FormCheckbox` accepts an optional label and displays `true` / `false` when omitted.
 
 Icons used inside nb-ui components need no registration by the host app. nb-ui ships compiled CSS
 (`dist/nb-ui.css`, produced by `bun run build:css`) that already contains the icon rules and the mask
@@ -98,6 +98,12 @@ Shared style registries (register instead of copying values):
 - `.nb-ui-menu-surface` — menu/dropdown radius modifier; consumes `--radius-menu` and keeps nested items concentric.
 - `.nb-ui-surface-rim` — opt-in Liquid Glass edge sheen for complete Dialog/DialogWindow surfaces; nbook small popovers leave it off.
 - `.nb-ui-menu-item-danger` (`styles.css`) — destructive menu items (Dropdown, ContextMenu).
+
+## UI development contract
+
+公共组件、主题、token、样式与 playground 的当前工程规范见 [`docs/ui-development-spec.md`](docs/ui-development-spec.md)。
+
+组件调试工作台运行在 `/lab`：它与全量 `/components` 画廊、设计语言 `/workbench` 分工不同，支持组件场景、主题 × 配色、390/768px 预览、CSS 变量覆盖、计算样式、ARIA 检查、事件日志和变量快照导入导出。新增或修改公共组件时，先读规范并在 `playground/app/component-lab/registry.ts` 登记。
 
 ## Colourway
 
