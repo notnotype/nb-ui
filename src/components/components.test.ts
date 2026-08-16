@@ -759,12 +759,9 @@ describe("nb-ui dialog scroll separators", () => {
 
 describe("nb-ui dialog anatomy", () => {
     /*
-     * 这一组盯的是「不是一个 Web 盒子」这件事，判据全部来自 Apple 官方 macOS 27 UI Kit
-     * 里量到的真实取值（Alert：padding 20/16/16、gap 14、按钮 110×28 平分整行、无 ×；
-     * Save Dialog：390 宽、按钮 76×24 右对齐）。
-     *
-     * 它们看着像「测样式」，但每一条对应的都是一次真实的观感回归：
-     * 头尾条一旦回来，留白就会从 section 漏回三个条各自持有，这三条会同时红。
+     * 这一组盯的是「不是一个 Web 盒子」这件事，判据来自 Apple macOS UI Kit：
+     * Alert 使用窄框、等宽按钮；Save Dialog 使用较宽内容和右对齐按钮。
+     * 现在由 presentation 明确表达语义，size 只负责尺寸，不再暗中改变按钮布局。
      */
     function mountDialog(props: Record<string, unknown> = {}) {
         return mount(Dialog, {
@@ -808,19 +805,22 @@ describe("nb-ui dialog anatomy", () => {
         wrapper.unmount();
     });
 
-    it("spans the button row on decision-sized dialogs and right-aligns it on form-sized ones", async () => {
-        // 窄框＝alert 形态：两颗按钮平分整行
-        const decision = mountDialog({size: "default"});
+    it("uses explicit standard and alert presentations instead of inferring from size", async () => {
+        const standard = mountDialog({presentation: "standard", size: "default"});
         await nextTick();
-        expect(decision.get("footer").classes()).not.toContain("justify-end");
-        expect(decision.findAll("footer button").every((b) => b.classes().includes("flex-1"))).toBe(true);
-        decision.unmount();
+        expect(standard.get("[role='dialog']").classes()).toContain("nb-ui-dialog-surface");
+        expect(standard.get("footer").classes()).toContain("justify-end");
+        expect(standard.findAll("footer button").some((button) => button.classes().includes("flex-1"))).toBe(false);
+        standard.unmount();
 
-        // 宽框＝sheet 形态：按钮右对齐，平分整行会得到两根夸张的长条
-        const form = mountDialog({size: "lg"});
+        const alert = mountDialog({presentation: "alert", size: "lg"});
         await nextTick();
-        expect(form.get("footer").classes()).toContain("justify-end");
-        expect(form.findAll("footer button").some((b) => b.classes().includes("flex-1"))).toBe(false);
-        form.unmount();
+        await nextTick();
+        const alertPanel = alert.get("[role='alertdialog']");
+        expect(alertPanel.classes()).toContain("nb-ui-alert-surface");
+        expect(alert.get("footer").classes()).not.toContain("justify-end");
+        expect(alert.findAll("footer button").every((button) => button.classes().includes("flex-1"))).toBe(true);
+        expect(document.activeElement).toBe(alert.find("footer button").element);
+        alert.unmount();
     });
 });

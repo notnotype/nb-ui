@@ -5,6 +5,7 @@ import {getFocusable, trapTabKey} from "../../utils/focus-trap";
 import IconButton from "../controls/IconButton.vue";
 
 type DialogSize = "sm" | "default" | "md" | "lg" | "xl" | "full";
+export type DialogPresentation = "standard" | "alert";
 type DialogCloseReason = "overlay" | "cancel" | "close-button" | "esc";
 
 type DialogSizePreset = {
@@ -25,6 +26,7 @@ const DIALOG_SIZE_PRESETS: Record<DialogSize, DialogSizePreset> = {
 const props = withDefaults(defineProps<{
     modelValue: boolean;
     size?: DialogSize;
+    presentation?: DialogPresentation;
     title?: string;
     closable?: boolean;
     showHeader?: boolean;
@@ -46,6 +48,7 @@ const props = withDefaults(defineProps<{
 }>(), {
     title: "",
     size: "default",
+    presentation: "standard",
     /*
      * 默认**不画关闭按钮**。
      *
@@ -91,6 +94,7 @@ const overlayPointerButton = ref<number | null>(null);
 const isMounted = ref(false);
 const panelRef = ref<HTMLElement | null>(null);
 const bodyRef = ref<HTMLElement | null>(null);
+const cancelButtonRef = ref<HTMLButtonElement | null>(null);
 /*
  * 头尾的分隔线只在正文**真的滚动得起来**的时候才画。
  *
@@ -119,17 +123,12 @@ const resolvedHeight = computed(() => props.height ?? resolvedSizePreset.value.h
 const resolvedMaxHeight = computed(() => props.maxHeight ?? resolvedSizePreset.value.maxHeight);
 
 /*
- * 按钮平分整行还是右对齐——Apple 自己就是分两档的，本轮从官方 macOS 27 UI Kit 实测：
+ * 按钮布局由 presentation 决定，不再由尺寸猜测语义。
  *
- * - **Alert**（260px 宽，只有一句话）：按钮行 `display:flex; gap:8px; width:228px`，
- *   两颗各 110px，正好把内容宽度分完。窄框里右对齐会剩一大片空白，选项也显得不对等。
- * - **Save Dialog**（390px 宽，里面是一组表单行）：按钮 76×24 **右对齐**。
- *   宽框里平分整行会得到两颗夸张的长条，而且按钮会离它要确认的那些字段太远。
- *
- * 所以判据是「这个框窄不窄」，不是「它是不是对话框」。sm / default 走 alert 那一档，
- * md 以上走 sheet 那一档。
+ * - standard：用于表单、保存、设置等较宽内容，按钮右对齐。
+ * - alert：用于短确认或危险操作，按钮等宽填满内容行；有取消按钮时优先把焦点放到取消。
  */
-const footerFillsRow = computed(() => props.size === "sm" || props.size === "default");
+const footerFillsRow = computed(() => props.presentation === "alert");
 
 /*
  * 三段的留白由一处算出来，不各写各的。
@@ -242,7 +241,9 @@ function activate(): void {
             panelResizeObserver = new ResizeObserver(syncBodyScroll);
             panelResizeObserver.observe(panel);
         }
-        const target = getFocusable(panel)[0] ?? panel;
+        const target = props.presentation === "alert"
+            ? cancelButtonRef.value ?? getFocusable(panel)[0] ?? panel
+            : getFocusable(panel)[0] ?? panel;
         target.focus();
     });
 }
@@ -314,7 +315,7 @@ onBeforeUnmount(() => {
                     @contextmenu="handleOverlayContextMenu"
                 ></div>
                 <!-- relative 是必需的：遮罩是 absolute，静态定位的面板会画在它下面 -->
-                <section ref="panelRef" role="dialog" aria-modal="true" :aria-label="props.title || undefined" tabindex="-1" class="nb-ui-popover-surface nb-ui-dialog-surface nb-ui-surface-rim relative flex flex-col overflow-hidden text-[var(--text-main)] outline-none" :style="{width: resolvedWidth, height: resolvedHeight, maxHeight: resolvedMaxHeight, ...surfaceStyle}">
+                <section ref="panelRef" :role="props.presentation === 'alert' ? 'alertdialog' : 'dialog'" aria-modal="true" :aria-label="props.title || undefined" tabindex="-1" class="nb-ui-popover-surface nb-ui-surface-rim relative flex flex-col overflow-hidden text-[var(--text-main)] outline-none" :class="props.presentation === 'alert' ? 'nb-ui-alert-surface' : 'nb-ui-dialog-surface'" :style="{width: resolvedWidth, height: resolvedHeight, maxHeight: resolvedMaxHeight, ...surfaceStyle}">
                     <!--
                         头尾不是「条」，是这一列的第一个块和最后一个块：它们没有自己的 padding，
                         留白由 section 一处给（理由见 script 里 surfaceStyle 那段）。
@@ -374,6 +375,7 @@ onBeforeUnmount(() => {
                                 高度取 --control-h-sm（28px），与官方 Alert 用的 Large 档（28px）对齐。
                             -->
                             <button
+                                ref="cancelButtonRef"
                                 v-if="props.showCancel"
                                 type="button"
                                 class="nb-ui-focus-ring transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-50"

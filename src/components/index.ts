@@ -40,6 +40,7 @@ export type {SkeletonShape} from "./display/Skeleton.vue";
 export type {SpinnerSize} from "./display/Spinner.vue";
 export type {TableColumn, TableDensity} from "./display/Table.vue";
 export type {TooltipPlacement} from "./feedback/Tooltip.vue";
+export type {DialogPresentation} from "./feedback/Dialog.vue";
 export type {TimePickerEmits, TimePickerProps} from "./form/time-picker-contract";
 export {
     TIME_PICKER_DEFAULT_MAX,

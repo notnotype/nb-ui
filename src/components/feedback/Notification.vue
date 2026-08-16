@@ -40,7 +40,7 @@ const iconClass = computed(() => {
 </script>
 
 <template>
-    <div role="status" class="nb-notification flex w-full items-start gap-3 rounded-md border px-4 py-3 text-sm shadow-lg" :class="toneClass">
+    <div role="status" class="nb-notification flex w-full items-start gap-3 border px-4 py-3 text-sm" :class="toneClass">
         <span class="mt-0.5 h-4 w-4 shrink-0" :class="iconClass"></span>
         <span class="min-w-0 flex-1">
             <span v-if="$slots.title || props.title" class="mb-1 block font-medium text-[var(--text-main)]">
@@ -62,8 +62,12 @@ const iconClass = computed(() => {
 <style scoped>
 .nb-notification {
     --nb-notification-tone: var(--accent-main);
+    border-radius: var(--radius-notification);
     border-color: color-mix(in srgb, var(--nb-notification-tone) 28%, transparent);
     background: color-mix(in srgb, var(--nb-notification-tone) 10%, var(--bg-panel));
+    box-shadow: var(--elevation-popover);
+    backdrop-filter: var(--overlay-blur);
+    -webkit-backdrop-filter: var(--overlay-blur);
     color: var(--text-main);
 }
 
