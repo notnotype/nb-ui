@@ -39,47 +39,42 @@
 /*
  * 浮层面板外观基座（与 theme/z-index.ts 的 NB_Z_INDEX 对称的登记处）。
  * Dropdown / Combobox / ContextMenu / Tooltip / Dialog / TimePicker 的浮层面板统一从这里取
- * 边框、圆角、底色、阴影与磨砂；新增浮层组件请消费此类，不要再复制这一组属性。
+ * 边框、底色、阴影与磨砂；新增浮层组件请消费此类，不要再复制这一组属性。
  * 例外：DialogWindow 的毛玻璃窗体、Panel 的页面表面投影刻意不同，各自维护。
  *
- * 五个取值全部走主题变量，且默认值逐项对齐改动前的写死值——
- * --panel-outline → --border-color、--overlay-surface → --bg-panel、--overlay-blur → none、
- * --elevation-popover → 配色的 --shadow-panel（`tokens.css` 里那一条 var() 兜底就是为这个接的：
- * 一开始它取的是写死的 8% 黑，实测暗色下浮层直接失去层级，那是本轮引入的真回归）。
- * 圆角是唯一一处刻意变了的：改动前这里不给圆角，各组件自己写 rounded-lg（8px），
- * 现在统一由 --radius-panel 给（库默认 10px），换来的是「主题一改全改」。
+ * 外圈半径先由 --radius-panel 提供兼容回退，再由 .nb-ui-menu-surface、
+ * .nb-ui-dialog-surface、.nb-ui-alert-surface、.nb-ui-tooltip-surface 按语义改写。
+ * 镜面层也不再由基座自动绘制：只有大容器显式挂 .nb-ui-surface-rim 才消费
+ * --overlay-sheen，小菜单不会因为共用材料基座而得到一块面渐变。
  *
- * 面色拆成 background-color + background-image 两条，是为了给玻璃主题留出**镜面层**
- * （--overlay-sheen，默认 none）。只给模糊不给镜面，浮层读起来是「一层半透明色」而不是
- * 「一块材料」——用户的原话是「没有那种 liquid 玻璃质感」。两条都别写回 background 简写：
- * 简写会把没写出来的那条重置掉，主题给的镜面会静默消失。
- *
- * 这一层排在 utilities 之后且同为单类选择器，所以它会压过组件模板上的 rounded-* 之类原子类。
- * 组件要另给圆角只能走 inline style（Tooltip 就是这么做的），别再往模板里加原子类——
- * 那会写出一个永远不生效的类，看代码的人以为改了其实没改。
+ * backdrop-filter 与 background-color 仍只在这个登记处定义。组件不能重写它们，
+ * 主题才能在不改组件代码的情况下调整材料。
  */
 .nb-ui-popover-surface {
+    /* 外圈半径由显式 surface modifier 改写；无 modifier 保持旧主题行为。 */
+    --nb-popover-radius: var(--radius-panel);
+    --nb-popover-pad: var(--space-3);
+    --nb-popover-inner-radius: max(2px, calc(var(--nb-popover-radius) - var(--border-w) - var(--nb-popover-pad)));
     border: var(--border-w) solid var(--panel-outline);
-    border-radius: var(--radius-panel);
+    border-radius: var(--nb-popover-radius);
     background-color: var(--overlay-surface);
-    background-image: var(--overlay-sheen);
     box-shadow: var(--elevation-popover);
     backdrop-filter: var(--overlay-blur);
     -webkit-backdrop-filter: var(--overlay-blur);
+}
 
-    /*
-     * 内圈的同心半径。这条不是外观，是**几何约束**，所以和外观一起放在这个登记处：
-     * 浮层里贴着边的那些盒子（列表项、滚动区）的圆角必须由外圈半径推出来，不能各写各的。
-     *
-     * 公式 = 外圈半径 − 描边 − 内边距，也就是 UIKit 的 containerConcentricRadius
-     * / SwiftUI 的 ConcentricRectangle 在做的事。max() 是下限，防止主题把外圈调到很小时算成负数。
-     *
-     * 内边距走 --nb-popover-pad，默认 6px（= --space-3，即模板上的 p-1.5）。
-     * 浮层要改内边距**必须同时改这个变量**，否则半径就和实际留白对不上了——
-     * 这正是它在这里而不是写死一个数的理由。
-     */
-    --nb-popover-pad: var(--space-3);
-    --nb-popover-inner-radius: max(2px, calc(var(--radius-panel) - var(--border-w) - var(--nb-popover-pad)));
+/* Figma 的菜单/下拉/时间选择器外圈为 12px；项仍从同一外圈推导同心半径。 */
+.nb-ui-menu-surface {
+    --nb-popover-radius: var(--radius-menu);
+}
+
+/* 大容器的镜面层必须显式开启；小浮层不因共用基座而得到面渐变。 */
+.nb-ui-surface-rim {
+    background-image: var(--overlay-sheen);
+}
+
+.nb-ui-tooltip-surface {
+    --nb-popover-radius: var(--radius-control);
 }
 
 /*
@@ -133,9 +128,15 @@
  * 它不是可有可无的一档：Apple 官方 macOS 27 UI Kit 里两者的环境投影实测差了一倍——
  * 浮层 `0 18px 48px`，Save Dialog `0 36px 100px`。对话框压住整个窗口，浮层只压住一小片。
  */
+/* Dialog 与 Alert 各自消费语义半径和阴影，避免通过尺寸猜测材料层级。 */
 .nb-ui-dialog-surface {
-    border-radius: var(--radius-dialog);
+    --nb-popover-radius: var(--radius-dialog);
     box-shadow: var(--elevation-dialog);
+}
+
+.nb-ui-alert-surface {
+    --nb-popover-radius: var(--radius-alert);
+    box-shadow: var(--elevation-alert);
 }
 
 /*

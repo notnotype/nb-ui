@@ -58,33 +58,22 @@
     --control-h-md: 34px;
     --control-h-lg: 42px;
     --control-px: 14px;
+    --search-h: 38px;
     --panel-p: 16px;
     --stack-gap: 16px;
 
-    /*
-     * 20px 是有出处的：Chromium 的提交记录写明 macOS 12–15 窗口圆角用 9pt，
-     * macOS 26 Tahoe 用 20pt（Electron 为对齐 Tahoe 取 24pt）。Apple 自己没公布这个数。
-     * macos 主题里的 18px 是更早的目测近似，本轮不动它——那是用户已经认可的观感。
-     *
-     * 内嵌形状按同心律取值。Apple 的官方落点是 UIKit 的 containerConcentricRadius 与
-     * SwiftUI 的 ConcentricRectangle（半径随嵌套层次自动递减），但**「子半径 = 父半径 − padding」
-     * 这个具体公式不是 HIG 原文**，只是一个够用的近似，别当官方规范引用。
-     */
+    /* Figma 语义形状：控件 10、菜单 12、通知 20、窗口 16、设置组 12。 */
     --radius-control: 10px;
     --radius-control-lg: var(--radius-pill);
     --radius-panel: 20px;
+    --radius-menu: 12px;
+    --radius-notification: 20px;
+    --radius-window: 16px;
+    --radius-form-group: 12px;
     --radius-pill: 999px;
-    /*
-     * 对话框比菜单大一个数量级，圆角单列一档。26px 是 Apple 官方 macOS 27 UI Kit 里
-     * Save Dialog 的实测值（该文件把这一层记作 Radius 26 / Smooth / Apple 60%）。
-     * 不并进 --radius-panel：26px 画在 170px 宽的下拉上会把首尾两项吃掉。
-     */
+    /* Save Dialog 的 Radius 26 与菜单/下拉分开，避免小浮层首尾被吃掉。 */
     --radius-dialog: 26px;
-    /*
-     * 这里曾经有 `--corner-shape: squircle`（Apple 的角是超椭圆，同一份官方文件把它记作
-     * 「Smooth / Apple (60%)」）。撤掉了：Chromium 的 backdrop-filter 不跟随 corner-shape
-     * 裁切，玻璃面开这一档会在四角露出一牙没被模糊的背景。判据与复查条件见 `src/styles.css`。
-     */
+    --radius-alert: 20px;
     --border-w: 1px;
 
     /* ---- Liquid Glass 材料 ----------------------------------------------- */
@@ -191,6 +180,7 @@
        backdrop sample，造成用户所说的背景纹理错位。大容器仍可消费 `--glass-lens-strong`。
        镜面那个角色（--overlay-sheen）刻意不接：小浮层的面上不画渐变，理由见上面删 --glass-sheen 那段。 */
     --overlay-blur: blur(8px) saturate(190%) brightness(1.14);
+    --overlay-sheen: none;
     /*
      * 浮层里「当前项」的填充。库的默认值是配色表里那个**不透明**的 --bg-hover，
      * 压在玻璃上就是在材料上挖一块实心补丁：整块面都透着背后，唯独选中那一行是死的。

@@ -37,18 +37,25 @@
     --leading-ui: 1.35;
     --tracking-ui: -0.006em;
 
-    --control-h-sm: 26px;
-    --control-h-md: 32px;
-    --control-h-lg: 40px;
+    /* Figma Buttons / Combo Box：24、30、34px 三档。 */
+    --control-h-sm: 24px;
+    --control-h-md: 30px;
+    --control-h-lg: 34px;
     --control-px: 14px;
+    --search-h: 36px;
     --panel-p: 16px;
     --stack-gap: 16px;
 
-    /* Tahoe 把圆角放大了一档，且大控件走 capsule（半径 = 高度的一半）。
-       内嵌形状按同心律取值：子半径 = 父半径 − padding。 */
-    --radius-control: 10px;
+    /* Figma 语义形状：控件 6、菜单 12、通知 20、窗口 16、设置组 12。 */
+    --radius-control: 6px;
     --radius-control-lg: var(--radius-pill);
     --radius-panel: 18px;
+    --radius-menu: 12px;
+    --radius-notification: 20px;
+    --radius-window: 16px;
+    --radius-form-group: 12px;
+    --radius-dialog: 26px;
+    --radius-alert: 20px;
     --radius-pill: 999px;
     --border-w: 1px;
 
@@ -106,6 +113,7 @@
        接上它，菜单 / 下拉 / 对话框这些**真组件**才第一次吃到玻璃——
        在这之前玻璃只活在对照页的手写标记里。 */
     --overlay-blur: var(--glass-blur-strong);
+    --overlay-sheen: var(--glass-rim);
     --strip-surface: color-mix(in srgb, var(--bg-subtle) 38%, transparent);
     --panel-surface: var(--bg-panel);
     --panel-outline: color-mix(in srgb, var(--text-main) 10%, transparent);

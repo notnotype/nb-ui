@@ -134,7 +134,7 @@ onClickOutside(rootRef, close);
             ref="menuRef"
             role="menu"
             :style="{zIndex: NB_Z_INDEX.popover}"
-            class="nb-ui-popover-surface absolute overflow-hidden p-1.5"
+            class="nb-ui-popover-surface nb-ui-menu-surface absolute overflow-hidden p-1.5"
             :class="props.menuClass"
             @keydown="handleMenuKeydown"
         >

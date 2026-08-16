@@ -228,7 +228,7 @@ const optionSizeClass = computed(() => (props.size === "sm" ? "px-2 py-1.5 text-
             <div
                 v-if="open && filteredOptions.length > 0 && !props.disabled"
                 :style="{zIndex: NB_Z_INDEX.popover}"
-                class="nb-ui-popover-surface absolute left-0 right-0 top-full mt-1 overflow-hidden p-1.5"
+                class="nb-ui-popover-surface nb-ui-menu-surface absolute left-0 right-0 top-full mt-1 overflow-hidden p-1.5"
             >
                 <ul
                     :id="listboxId"

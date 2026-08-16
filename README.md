@@ -94,7 +94,7 @@ Shared style registries (register instead of copying values):
 
 - `NB_Z_INDEX` (`@notnotype/nb-ui/theme`) — overlay z-indexes; bind via `:style`.
 - `.nb-ui-control` / `.nb-ui-control-invalid` (styles.css) — form control border + focus glow states; field components toggle the invalid class from FormField context.
-- `.nb-ui-popover-surface` (styles.css) — floating panel border/background/shadow (Dropdown, Combobox, ContextMenu, Tooltip, Dialog).
+- `.nb-ui-popover-surface` (styles.css) — shared floating material; semantic modifiers are `.nb-ui-menu-surface`, `.nb-ui-dialog-surface`, `.nb-ui-alert-surface`, `.nb-ui-tooltip-surface`, and explicit `.nb-ui-surface-rim`.
 - `.nb-ui-menu-item-danger` (styles.css) — destructive menu items (Dropdown, ContextMenu).
 
 ## Colourway

@@ -231,7 +231,7 @@ function select(value: string): void {
                 <div
                     v-if="open"
                     ref="popup"
-                    class="nb-ui-popover-surface overflow-hidden"
+                    class="nb-ui-popover-surface nb-ui-menu-surface overflow-hidden"
                     :style="{...popupStyle, zIndex: String(NB_Z_INDEX.popover), padding: 'var(--space-3)'}"
                 >
                     <ul

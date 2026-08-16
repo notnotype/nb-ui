@@ -55,7 +55,7 @@
     --space-7: 24px;
     --space-8: 32px;
 
-    /* ---- 4.3 圆角（三档，替换原来的 6 档混用） ------------------------------ */
+    /* ---- 4.3 圆角 ---------------------------------------------------------- */
     --radius-control: 6px;
     --radius-panel: 10px;
     --radius-pill: 999px;
@@ -79,6 +79,7 @@
     --elevation-flat: none;
     --elevation-popover: var(--shadow-panel, 0 4px 12px color-mix(in srgb, var(--shadow-color, #000) 8%, transparent));
     --elevation-dialog: 0 16px 40px color-mix(in srgb, var(--shadow-color, #000) 14%, transparent);
+    --elevation-alert: var(--elevation-dialog);
 
     /* ---- 4.5 动效：只用于解释空间关系，不做装饰 ---------------------------- */
     --motion-fast: 120ms;
@@ -105,6 +106,7 @@
     --control-px: 10px;
     --panel-p: 16px;
     --stack-gap: 16px;
+    --search-h: var(--control-h-lg);
 
     /* 大控件的圆角单列一档。
        原注释写着「Apple 只在 Large / X-Large 才走 capsule」——这条已被 Apple 官方的
@@ -120,6 +122,12 @@
      * 26px 画在一个 170px 宽的下拉上会把首尾两项吃掉。
      */
     --radius-dialog: var(--radius-panel);
+    /* 按组件语义拆开的容器形状；未提供主题值时回退到既有面板/对话框档。 */
+    --radius-menu: var(--radius-panel);
+    --radius-notification: var(--radius-panel);
+    --radius-window: var(--radius-panel);
+    --radius-form-group: var(--radius-panel);
+    --radius-alert: var(--radius-dialog);
 
     /*
      * 这里曾经有 --corner-shape（超椭圆圆角）。已删：Chromium 的 backdrop-filter
@@ -153,9 +161,7 @@
        独立成一个角色而不是让组件直接引用某套主题的 --glass-*，是因为库不能引用第三方
        主题的变量名：那等于把「必须装某套主题」写进库。 */
     --overlay-blur: none;
-    /* 浮层的镜面层（background-image）。玻璃之所以读起来是**一块材料**而不是一层半透明色，
-       靠的是面上那道光：模糊只交代「背后有东西」，镜面才交代「这里有一块东西挡着」。
-       默认 none，非玻璃主题不用管它存在。 */
+    /* 浮层的镜面层。只有显式 .nb-ui-surface-rim 才消费它，普通小浮层默认无渐变。 */
     --overlay-sheen: none;
     /* 浮层里「当前项」的填充。默认取 --bg-hover，也就是配色表里那个**不透明**的悬停色，
        所以不装主题时与改动前一模一样。

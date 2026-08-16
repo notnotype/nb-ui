@@ -1010,6 +1010,7 @@
   @supports (color: color-mix(in lab, red, red)) {
     --elevation-dialog: 0 16px 40px color-mix(in srgb, var(--shadow-color, #000) 14%, transparent);
   }
+  --elevation-alert: var(--elevation-dialog);
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --motion-enter: 220ms;
@@ -1022,8 +1023,14 @@
   --control-px: 10px;
   --panel-p: 16px;
   --stack-gap: 16px;
+  --search-h: var(--control-h-lg);
   --radius-control-lg: var(--radius-control);
   --radius-dialog: var(--radius-panel);
+  --radius-menu: var(--radius-panel);
+  --radius-notification: var(--radius-panel);
+  --radius-window: var(--radius-panel);
+  --radius-form-group: var(--radius-panel);
+  --radius-alert: var(--radius-dialog);
   --border-w: 1px;
   --surface-raise: none;
   --inset-shadow: none;
@@ -1079,22 +1086,35 @@
   }
 }
 .nb-ui-popover-surface {
+  --nb-popover-radius: var(--radius-panel);
+  --nb-popover-pad: var(--space-3);
+  --nb-popover-inner-radius: max(2px, calc(var(--nb-popover-radius) - var(--border-w) - var(--nb-popover-pad)));
   border: var(--border-w) solid var(--panel-outline);
-  border-radius: var(--radius-panel);
+  border-radius: var(--nb-popover-radius);
   background-color: var(--overlay-surface);
-  background-image: var(--overlay-sheen);
   box-shadow: var(--elevation-popover);
   backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
-  --nb-popover-pad: var(--space-3);
-  --nb-popover-inner-radius: max(2px, calc(var(--radius-panel) - var(--border-w) - var(--nb-popover-pad)));
+}
+.nb-ui-menu-surface {
+  --nb-popover-radius: var(--radius-menu);
+}
+.nb-ui-surface-rim {
+  background-image: var(--overlay-sheen);
+}
+.nb-ui-tooltip-surface {
+  --nb-popover-radius: var(--radius-control);
 }
 .nb-ui-popover-item {
   border-radius: var(--nb-popover-inner-radius, 6px);
 }
 .nb-ui-dialog-surface {
-  border-radius: var(--radius-dialog);
+  --nb-popover-radius: var(--radius-dialog);
   box-shadow: var(--elevation-dialog);
+}
+.nb-ui-alert-surface {
+  --nb-popover-radius: var(--radius-alert);
+  box-shadow: var(--elevation-alert);
 }
 .nb-ui-popover-scroll {
   overflow-y: auto;

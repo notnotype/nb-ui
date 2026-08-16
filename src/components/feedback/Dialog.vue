@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
                     @contextmenu="handleOverlayContextMenu"
                 ></div>
                 <!-- relative 是必需的：遮罩是 absolute，静态定位的面板会画在它下面 -->
-                <section ref="panelRef" role="dialog" aria-modal="true" :aria-label="props.title || undefined" tabindex="-1" class="nb-ui-popover-surface nb-ui-dialog-surface relative flex flex-col overflow-hidden text-[var(--text-main)] outline-none" :style="{width: resolvedWidth, height: resolvedHeight, maxHeight: resolvedMaxHeight, ...surfaceStyle}">
+                <section ref="panelRef" role="dialog" aria-modal="true" :aria-label="props.title || undefined" tabindex="-1" class="nb-ui-popover-surface nb-ui-dialog-surface nb-ui-surface-rim relative flex flex-col overflow-hidden text-[var(--text-main)] outline-none" :style="{width: resolvedWidth, height: resolvedHeight, maxHeight: resolvedMaxHeight, ...surfaceStyle}">
                     <!--
                         头尾不是「条」，是这一列的第一个块和最后一个块：它们没有自己的 padding，
                         留白由 section 一处给（理由见 script 里 surfaceStyle 那段）。

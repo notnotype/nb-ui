@@ -56,11 +56,13 @@ describe("nb-ui design tokens", () => {
         const css = readTokensCss();
         const elevationLines = css
             .split(/\r?\n/)
-            .filter((line) => /--elevation-(popover|dialog):/.test(line));
+            .filter((line) => /--elevation-(popover|dialog|alert):/.test(line));
 
-        expect(elevationLines).toHaveLength(2);
+        expect(elevationLines).toHaveLength(3);
         for (const line of elevationLines) {
-            expect(line, `${line.trim()} 没有引用 --shadow-color`).toContain("var(--shadow-color");
+            expect(line, `${line.trim()} 没有引用 --shadow-color 或既有 elevation 回退`).toMatch(
+                /var\(--shadow-color|var\(--elevation-dialog/,
+            );
         }
     });
 

@@ -68,6 +68,6 @@
 /* 设计 token 层（草案 §4 五组：排版/间距/圆角/层级/动效），不随主题变化 */
 @import "./tokens.css";
 
-/* 基座类（.nb-ui-colorway / .nb-ui-focus-ring / .nb-ui-control / .nb-ui-popover-surface / .nb-ui-menu-item-danger）。
+/* 基座类（.nb-ui-colorway / .nb-ui-focus-ring / .nb-ui-control / .nb-ui-popover-surface 及其语义 modifier / .nb-ui-menu-item-danger）。
    排在 utilities 之后，保持与替换前相同的「同特异性时后来者胜」裁决。 */
 @import "./styles.css";
