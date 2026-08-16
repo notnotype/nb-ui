@@ -37,6 +37,20 @@ export function useLabSession() {
     const viewportId = ref(initialViewport(route.query.viewport));
     const themeId = ref(queryString(route.query.theme));
     const colorwayId = ref(queryString(route.query.colorway));
+    const initialQuery = {...route.query};
+    if (
+        initialQuery.component !== componentId.value
+        || initialQuery.scene !== sceneId.value
+        || initialQuery.viewport !== viewportId.value
+    ) {
+        void router.replace({query: {
+            ...initialQuery,
+            component: componentId.value,
+            scene: sceneId.value,
+            viewport: viewportId.value,
+        }});
+    }
+
 
     function replaceQuery(): void {
         const query = {...route.query};

@@ -213,7 +213,7 @@ onMounted(announceRendered);
                     />
                 </FormField>
 
-                <FormField v-else label="同步状态" :error="sceneIsInvalid ? '请确认同步状态' : ''" description="不提供 label 时组件显示当前布尔值，仍保留 checkbox 语义。">
+                <FormField v-else for="nb-lab-target" label="同步状态" :error="sceneIsInvalid ? '请确认同步状态' : ''" description="不提供 label 时组件显示当前布尔值，仍保留 checkbox 语义。">
                     <FormCheckbox
                         id="nb-lab-target"
                         v-model="checkboxValue"

@@ -907,6 +907,9 @@
 .ring-inset {
   --tw-ring-inset: inset;
 }
+.group-data-\[state\=open\]\:rotate-180:is(:where(.group)[data-state="open"] *) {
+  rotate: 180deg;
+}
 .peer-checked\:border-\[var\(--accent-main\)\]:is(:where(.peer):checked ~ *) {
   border-color: var(--accent-main);
 }
@@ -1028,9 +1031,6 @@
 }
 .data-\[state\=checked\]\:text-\[var\(--text-main\)\][data-state="checked"] {
   color: var(--text-main);
-}
-.data-\[state\=open\]\:rotate-180[data-state="open"] {
-  rotate: 180deg;
 }
 [class*="i-lucide-"] {
   display: inline-block;

@@ -42,6 +42,11 @@ const groupedComponents = computed(() => {
 const activeDefinition = computed(() => labComponents.find((component) => component.id === session.componentId.value) ?? labComponents[0]!);
 const activeViewport = computed(() => labViewports.find((viewport) => viewport.id === session.viewportId.value) ?? labViewports[0]!);
 const canvasWidth = computed(() => activeViewport.value.width === null ? "100%" : `${activeViewport.value.width}px`);
+function viewportLabel(viewport: (typeof labViewports)[number]): string {
+    if (viewport.width === null || viewport.label.endsWith("px")) return viewport.label;
+    return `${viewport.label}px`;
+}
+
 
 const declaredTokenGroup = computed<LabTokenGroup>(() => {
     const registered = new Set(labCoreTokenGroups.flatMap((group) => group.tokens));
@@ -69,6 +74,7 @@ function refreshResolvedValues(): void {
         for (const token of group.tokens) next[token] = styles.getPropertyValue(token).trim();
     }
     resolvedValues.value = next;
+    if (activeInspectorTab.value === "inspection") inspectRevision.value += 1;
 }
 
 function scheduleRefresh(): void {
@@ -238,7 +244,7 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="lab-stage-toolbar__group">
                     <select v-model="session.viewportId.value" class="lab-native-select" aria-label="预览宽度">
-                        <option v-for="viewport in labViewports" :key="viewport.id" :value="viewport.id">{{ viewport.label }}px</option>
+                        <option v-for="viewport in labViewports" :key="viewport.id" :value="viewport.id">{{ viewportLabel(viewport) }}</option>
                     </select>
                     <select :value="theme.current.value ?? ''" class="lab-native-select" aria-label="主题" @change="changeTheme">
                         <option value="">裸基线</option>
