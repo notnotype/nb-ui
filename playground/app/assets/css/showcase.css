@@ -179,17 +179,21 @@
  * 玻璃需要「背后有东西」才看得见。所以窗口本体不铺底色，让 --window-backdrop 透上来；
  * 内容区自己铺实心底（内容层不该是玻璃），侧栏和工具栏留空由玻璃承担。
  * 这也是真实 macOS 窗口的构造：侧栏透出桌面，内容区不透。
+ *
+ * 工作台是非模态应用窗口，层级只到 popover；真正的模态 Dialog 继续使用 dialog 档，
+ * 不让一个写作工作台切片承受压住整页的对话框阴影。
  */
 .sc-window {
     border: var(--border-w) solid var(--panel-outline);
     border-radius: var(--radius-panel);
-    box-shadow: var(--elevation-dialog);
+    box-shadow: var(--elevation-popover);
     overflow: hidden;
 }
 
 .sc-content {
     background: var(--panel-surface);
 }
+
 
 /* ── 工具栏 ───────────────────────────────────────────────────────────────── */
 .sc-toolbar {

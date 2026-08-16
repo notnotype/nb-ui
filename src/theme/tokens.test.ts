@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {describe, expect, it} from "vitest";
-import {nbDesignTokens, nbReservedTokens, nbThemeTokens} from "./tokens";
+import {nbDesignTokens, nbRadiusTokens, nbReservedTokens, nbThemeTokens} from "./tokens";
 import {nbColorwayVarKeys} from "../colorway/colorway-contract";
 
 /**
@@ -20,6 +20,11 @@ describe("nb-ui design tokens", () => {
         const missing = nbReservedTokens.filter((token) => !css.includes(`${token}:`));
 
         expect(missing, `tokens.css 里缺少这些 token 的声明: ${missing.join(", ")}`).toEqual([]);
+    });
+
+    it("registers the menu radius as a design token with a baseline fallback", () => {
+        expect(nbRadiusTokens).toContain("--radius-menu");
+        expect(readTokensCss()).toContain("--radius-menu: var(--radius-panel)");
     });
 
     /*

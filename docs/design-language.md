@@ -111,45 +111,56 @@ Save Dialog `0 36px 100px`（后者是上一轮从同一份文件的 Dialogs 页
 ### 浮层外观只有一个登记处
 
 菜单、下拉、气泡、对话框、时间选择器的面板**全部**消费 `.nb-ui-popover-surface`
-（`src/styles.css`）。它把六个属性一次给齐：
+（`src/styles.css`）。它统一负责描边、外圈几何、面色、阴影与磨砂；菜单再显式叠加
+`.nb-ui-menu-surface`，把外圈从 `--radius-panel` 切到 `--radius-menu`。
 
 ```css
 .nb-ui-popover-surface {
     border: var(--border-w) solid var(--panel-outline);
-    border-radius: var(--radius-panel);
+    border-radius: var(--nb-popover-radius, var(--radius-panel));
     background-color: var(--overlay-surface);   /* tint */
-    background-image: var(--overlay-sheen);     /* 镜面通道 —— 小浮层喂 none，见坑 #40 */
-    box-shadow: var(--elevation-popover);       /* 外阴影 + inset 那两条＝玻璃的厚度 */
+    background-image: none;                     /* sheen 只由显式 modifier 接入 */
+    box-shadow: var(--elevation-popover);
     backdrop-filter: var(--overlay-blur);
     -webkit-backdrop-filter: var(--overlay-blur);
+
+    --nb-popover-pad: var(--space-3);            /* 模板上的 p-1.5 */
+    --nb-popover-inner-radius: max(
+        2px,
+        calc(var(--nb-popover-radius, var(--radius-panel)) - var(--border-w) - var(--nb-popover-pad))
+    );
+}
+
+.nb-ui-menu-surface {
+    --nb-popover-radius: var(--radius-menu, var(--radius-panel));
+}
+
+.nb-ui-surface-rim {
+    background-image: var(--overlay-sheen);
 }
 ```
 
-面色写成 `background-color` + `background-image` 两条长写法，**不要写回 `background` 简写**：
-简写会把没写出来的那条重置掉，主题给的镜面会静默消失。
+面色必须拆成 `background-color` 与 `background-image` 两条长写法，**不要写回 `background` 简写**：
+简写会把没写出来的那条重置掉。基座默认不铺镜面；macOS 把 `--overlay-sheen` 映射到已有的
+`--glass-rim`，但只有整块 Dialog / DialogWindow 显式挂 `.nb-ui-surface-rim`。nbook 保持
+`--overlay-sheen: none`，小浮层继续 8px 纯 blur、无面渐变。
 
-**不要在组件里重写这五项中的任何一项。** 重写等于把浮层外观从登记处偷偷分叉出去，
-主题改了它跟不上。需要额外的形状（比如 Tooltip 的小圆角）走 inline style，
-不要往模板里加 `rounded-lg` 之类原子类——这一层排在 utilities 之后且同为单类选择器，
-原子类**永远不会生效**，看代码的人会以为改了其实没改。
-
-这条规矩是有代价换来的：上一轮玻璃只活在对照页的手写标记里，**真组件一处都没有**。
-用户的原话是「这个上下文菜单这里可以加一点模糊」——那不是某个组件漏调了样式，
-是整条通路没接。
+菜单、ContextMenu、Combobox、FormSelect、默认 TimePicker 与 macOS 滚轮 TimePicker 都必须挂
+`.nb-ui-menu-surface`；Tooltip、Dialog 的基础外观不挂该 modifier。组件不要复制这组属性，也不要
+往模板里加 `rounded-*`：基座排在 utilities 之后，原子类不会改变实际外圈；Tooltip 的小圆角仍走
+自己的 inline 特例。
 
 对话框在这个登记处上再叠一条 `.nb-ui-dialog-surface`，只覆盖**两项**：
 
 ```css
 .nb-ui-dialog-surface {
-    border-radius: var(--radius-dialog);   /* 26px vs 浮层的 20px */
-    box-shadow: var(--elevation-dialog);   /* 36/100 vs 浮层的 18/48 */
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--elevation-dialog);
 }
 ```
 
-这不是分叉，是在同一个登记处里补一条对话框专用的尺寸。**注意 `--elevation-dialog`
-一度是个没有消费方的空 token**：真 Dialog 走 `.nb-ui-popover-surface`，拿的是浮层档的阴影，
-于是「对话框压得比浮层重」这个分档只存在于变量表里，没有任何界面表达它。
-一个没人消费的 token 不会报错，只会静静地把设计意图留在文档里。
+`.nb-ui-surface-rim` 是玻璃轮廓的 opt-in，不是第三种浮层基座。它只给整块玻璃的大面，
+不能挂在工具栏、侧栏、菜单项或 nbook 小浮层上。
 
 ---
 
@@ -166,12 +177,19 @@ Save Dialog `0 36px 100px`（后者是上一轮从同一份文件的 Dialogs 页
 | 行高 | 1.35 | 1.5 |
 | 字距 | −0.006em | 0 |
 | 面板圆角 | 18px | 20px |
+| 菜单外圈圆角 | 12px | 12px |
+
+`FormInput`、`FormNumberInput`、`FormSelect` 的默认单行高度分别消费 `.nb-ui-control-h-md`，
+水平内边距消费 `.nb-ui-control-px`，因此实际命中 macOS 32px / nbook 34px 与各主题的
+`--control-px`。这几个静态类在 `src/styles.css` 登记，不依赖 Tailwind 对 arbitrary value 的扫描。
 
 控件圆角两套都是 10px——那一档本来就够小，加不加高度都不影响手感。
 
 `20px` 是有出处的：Chromium 的提交记录写明 macOS 12–15 窗口圆角用 9pt，macOS 26 Tahoe 用 20pt
 （Electron 为对齐 Tahoe 取 24pt）。Apple 自己没公布这个数。
 `macos` 主题保持 18px 不动——那是更早的目测近似，也是用户已经认可的观感。
+
+菜单的 12px 是独立语义档，不再把 18px / 20px 的 panel radius 画在窄小下拉上。
 
 「加一档」这件事**是目测决定，没有可引的规范**。Apple HIG 的中文排版页需要 JS 才能读，
 Ant Design / Arco / TDesign 三家的排版规范页也都取不到正文。别在文档里假装它有出处。
@@ -189,13 +207,17 @@ Apple 的官方落点是 UIKit 的 `containerConcentricRadius` 与 SwiftUI 的 `
 
 ```css
 --nb-popover-pad: var(--space-3);                 /* 浮层的内边距，模板上是 p-1.5 */
---nb-popover-inner-radius: max(2px, calc(var(--radius-panel) - var(--border-w) - var(--nb-popover-pad)));
+--nb-popover-inner-radius: max(
+    2px,
+    calc(var(--nb-popover-radius, var(--radius-panel)) - var(--border-w) - var(--nb-popover-pad))
+);
 ```
 
-浮层里贴着边的盒子（列表项、菜单项、滚动区）一律挂 `.nb-ui-popover-item` 或直接取这个变量，
-**不要写 `rounded-*`**。改了浮层的内边距就得同时改 `--nb-popover-pad`，否则半径和留白对不上——
-这正是它是变量而不是一个写死的数的理由。走偏了的现象见坑 #42。
-
+默认浮层沿用 `--radius-panel`；菜单 modifier 提供 `--radius-menu: 12px`，所以默认 1px 描边与
+6px 内边距推出约 5px 的内圈。浮层里贴着边的盒子（列表项、菜单项、滚动区）一律挂
+`.nb-ui-popover-item` 或直接取这个变量，**不要写 `rounded-*`**。改了浮层的内边距就得同时改
+`--nb-popover-pad`，否则半径和留白对不上——这正是它是变量而不是一个写死的数的理由。
+走偏了的现象见坑 #42。
 浮层之外也有同心的地方，最典型的是分段控件：段是**贴着**外框四角的（内边距只有 `p-0.5` = 2px），
 所以段的圆角要按同一条式子从外框推出来，而不是取一个「小一点的档」：
 
@@ -688,10 +710,10 @@ Combobox 用原本就在的 `<ul role="listbox">`），外框只剩 `overflow: h
 **24. `overflow` 不要加在浮层本体上**
 现象：时间选择器一打开，首项被横着削掉半个字，右边缘的滚动条两头也缺一块，
 看起来像描边裂了。
-根因：滚动与外观挂在同一个元素上。浮层圆角越大越明显——`--radius-panel` 在 nbook 下是 20px，
-贴着边缘的滚动条和滚到顶的首项都正好压在那道弧线上。
-判据：浮层本体只管外观并 `overflow: hidden`，滚动交给内部一层，并让它比外框缩进一圈
-（同心圆角 `calc(var(--radius-panel) - var(--space-2))`）。截断本身是滚动列表的正常样子，
+根因：滚动与外观挂在同一个元素上。浮层圆角越大越明显——菜单在 macOS / nbook 下现在独立取 12px，
+而 Dialog 仍有自己的大圆角；贴着边缘的滚动条和滚到顶的首项都正好压在那道弧线上。
+判据：浮层本体只管外观并 `overflow: hidden`，滚动交给内部一层，并让它比外框缩进一圈；
+内层半径统一从 `--nb-popover-inner-radius`（外圈 − 描边 − 内边距）推导。截断本身是滚动列表的正常样子，
 问题只在于**截在哪儿**：截在描边上读作「画坏了」，隔着渐隐收进去才读作「上面还有」。
 渐隐要 opt-in——菜单多数时候不溢出，无条件加会把首尾两项无缘无故洗淡。
 

@@ -238,7 +238,7 @@ watch(open, async (isOpen) => {
                 v-if="open"
                 ref="wheel"
                 :id="listId"
-                class="nb-wheel flex overflow-hidden nb-ui-popover-surface"
+                class="nb-wheel flex overflow-hidden nb-ui-popover-surface nb-ui-menu-surface"
                 :style="{...popupStyle, zIndex: String(NB_Z_INDEX.popover)}"
             >
                 <!--

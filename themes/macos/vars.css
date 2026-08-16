@@ -45,10 +45,11 @@
     --stack-gap: 16px;
 
     /* Tahoe 把圆角放大了一档，且大控件走 capsule（半径 = 高度的一半）。
-       内嵌形状按同心律取值：子半径 = 父半径 − padding。 */
+       内嵌形状按同心律取值：子半径 = 父半径 − padding；菜单另取较小的一档。 */
     --radius-control: 10px;
     --radius-control-lg: var(--radius-pill);
     --radius-panel: 18px;
+    --radius-menu: 12px;
     --radius-pill: 999px;
     --border-w: 1px;
 
@@ -102,13 +103,13 @@
     --sidebar-surface: color-mix(in srgb, var(--bg-sidebar) 26%, transparent);
     --toolbar-surface: color-mix(in srgb, var(--bg-panel) 34%, transparent);
     --overlay-surface: color-mix(in srgb, var(--bg-panel) 46%, transparent);
-    /* 库的浮层基座（.nb-ui-popover-surface）从这个角色取磨砂。
-       接上它，菜单 / 下拉 / 对话框这些**真组件**才第一次吃到玻璃——
-       在这之前玻璃只活在对照页的手写标记里。 */
+    /* 真组件的浮层从这里取磨砂；镜面只由大块 surface 的显式 modifier 消费。 */
     --overlay-blur: var(--glass-blur-strong);
+    --overlay-sheen: var(--glass-rim);
     --strip-surface: color-mix(in srgb, var(--bg-subtle) 38%, transparent);
     --panel-surface: var(--bg-panel);
     --panel-outline: color-mix(in srgb, var(--text-main) 10%, transparent);
+
     --divider: color-mix(in srgb, var(--text-main) 9%, transparent);
 
     /*

@@ -12,7 +12,26 @@
  * 所有字段类控件（FormInput/FormNumberInput/FormSelect/FormTextarea/Combobox/TagInput）
  * 的边框与聚焦辉光都从这里出，invalid 由组件根据 FormField context 追加 .nb-ui-control-invalid。
  * 同一条规则用 :focus 覆盖原生控件、:focus-within 覆盖包装容器（Combobox/TagInput）。
+ *
+ * 尺寸类也在这里登记，而不是依赖 Tailwind 的 arbitrary value：Tailwind v4 不会为运行时
+ * `h-[var(--control-h-*)]` 生成稳定 utility，主题密度必须有静态消费点。
  */
+.nb-ui-control-h-sm {
+    height: var(--control-h-sm);
+}
+
+.nb-ui-control-h-md {
+    height: var(--control-h-md);
+}
+
+.nb-ui-control-h-lg {
+    height: var(--control-h-lg);
+}
+
+.nb-ui-control-px {
+    padding-inline: var(--control-px);
+}
+
 .nb-ui-control {
     border-color: var(--control-outline, var(--border-color));
 }
@@ -46,13 +65,12 @@
  * --panel-outline → --border-color、--overlay-surface → --bg-panel、--overlay-blur → none、
  * --elevation-popover → 配色的 --shadow-panel（`tokens.css` 里那一条 var() 兜底就是为这个接的：
  * 一开始它取的是写死的 8% 黑，实测暗色下浮层直接失去层级，那是本轮引入的真回归）。
- * 圆角是唯一一处刻意变了的：改动前这里不给圆角，各组件自己写 rounded-lg（8px），
- * 现在统一由 --radius-panel 给（库默认 10px），换来的是「主题一改全改」。
+ * 圆角默认取 --radius-panel，菜单通过 .nb-ui-menu-surface 显式切到 --radius-menu；
+ * 这样 Dialog、Tooltip 与菜单不再被同一档半径强行绑在一起。
  *
- * 面色拆成 background-color + background-image 两条，是为了给玻璃主题留出**镜面层**
- * （--overlay-sheen，默认 none）。只给模糊不给镜面，浮层读起来是「一层半透明色」而不是
- * 「一块材料」——用户的原话是「没有那种 liquid 玻璃质感」。两条都别写回 background 简写：
- * 简写会把没写出来的那条重置掉，主题给的镜面会静默消失。
+ * 面色拆成 background-color 与显式的镜面 modifier，是为了给玻璃主题留出**镜面层**。
+ * `.nb-ui-surface-rim` 才消费 --overlay-sheen；小浮层默认没有面渐变，避免被读成一层塑料膜。
+ * 两条都别写回 background 简写：简写会把没写出来的那条重置掉。
  *
  * 这一层排在 utilities 之后且同为单类选择器，所以它会压过组件模板上的 rounded-* 之类原子类。
  * 组件要另给圆角只能走 inline style（Tooltip 就是这么做的），别再往模板里加原子类——
@@ -60,9 +78,9 @@
  */
 .nb-ui-popover-surface {
     border: var(--border-w) solid var(--panel-outline);
-    border-radius: var(--radius-panel);
+    border-radius: var(--nb-popover-radius, var(--radius-panel));
     background-color: var(--overlay-surface);
-    background-image: var(--overlay-sheen);
+    background-image: none;
     box-shadow: var(--elevation-popover);
     backdrop-filter: var(--overlay-blur);
     -webkit-backdrop-filter: var(--overlay-blur);
@@ -79,7 +97,17 @@
      * 这正是它在这里而不是写死一个数的理由。
      */
     --nb-popover-pad: var(--space-3);
-    --nb-popover-inner-radius: max(2px, calc(var(--radius-panel) - var(--border-w) - var(--nb-popover-pad)));
+    --nb-popover-inner-radius: max(2px, calc(var(--nb-popover-radius, var(--radius-panel)) - var(--border-w) - var(--nb-popover-pad)));
+}
+
+/* 菜单 / 下拉的几何 modifier。外圈 12px 时，默认 6px 内边距与 1px 描边推出约 5px 内圈。 */
+.nb-ui-menu-surface {
+    --nb-popover-radius: var(--radius-menu, var(--radius-panel));
+}
+
+/* 仅整块玻璃 surface opt-in 镜面层；菜单、下拉等小浮层默认不铺面渐变。 */
+.nb-ui-surface-rim {
+    background-image: var(--overlay-sheen);
 }
 
 /*

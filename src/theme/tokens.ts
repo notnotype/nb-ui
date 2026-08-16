@@ -38,8 +38,8 @@ export const nbSpacingTokens = [
     "--space-8",
 ] as const;
 
-/** 圆角：三档。阅读区用 0 或 2px，不走这三档。 */
-export const nbRadiusTokens = ["--radius-control", "--radius-panel", "--radius-pill"] as const;
+/** 圆角：控件、面板、菜单、胶囊四档。阅读区用 0 或 2px，不走这四档。 */
+export const nbRadiusTokens = ["--radius-control", "--radius-panel", "--radius-menu", "--radius-pill"] as const;
 
 /** 层级：阴影只给真正浮起的元素，且必须由 --shadow-color 推导 */
 export const nbElevationTokens = ["--elevation-flat", "--elevation-popover", "--elevation-dialog"] as const;

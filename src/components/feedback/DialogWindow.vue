@@ -139,9 +139,9 @@ onMounted(() => {
     <!-- 浮动窗口（无遮罩，页面保持可交互） -->
     <Teleport v-if="isMounted" :to="props.teleportTarget">
         <Transition name="nb-dialog-window">
-            <div v-if="modelValue" ref="windowRef" class="nb-dialog-window fixed flex flex-col overflow-hidden rounded-xl border border-[var(--border-color)] text-[var(--text-main)]" :style="windowStyle">
+            <div v-if="modelValue" ref="windowRef" class="nb-dialog-window nb-ui-surface-rim fixed flex flex-col overflow-hidden rounded-xl border border-[var(--panel-outline)] text-[var(--text-main)]" :style="windowStyle">
                 <!-- 标题栏（拖动手柄） -->
-                <div class="flex shrink-0 items-center gap-2 border-b border-[var(--border-color)] pr-2">
+                <div class="flex shrink-0 items-center gap-2 border-b border-[var(--divider)] pr-2">
                     <div ref="dragHandleRef" class="flex min-w-0 flex-1 cursor-move touch-none select-none items-center gap-2 py-2 pl-4">
                         <span class="i-lucide-grip-vertical h-4 w-4 shrink-0 text-[var(--text-muted)]"></span>
                         <slot name="header">
@@ -159,7 +159,7 @@ onMounted(() => {
                 </div>
 
                 <!-- footer 区域 -->
-                <div v-if="$slots.footer" class="flex shrink-0 items-center justify-end gap-2.5 border-t border-[var(--border-color)] px-4 py-2">
+                <div v-if="$slots.footer" class="flex shrink-0 items-center justify-end gap-2.5 border-t border-[var(--divider)] px-4 py-2">
                     <slot name="footer"></slot>
                 </div>
             </div>
@@ -169,11 +169,11 @@ onMounted(() => {
 
 <style scoped>
 /* 毛玻璃窗体：透出后方页面，保证"实时看页面变化"的观感。
-   刻意不用 .nb-ui-popover-surface 基座：需要半透明底 + backdrop-filter。 */
+   仍保留独立窗口配方，不把非模态窗口误当作模态 Dialog。 */
 .nb-dialog-window {
-    background: color-mix(in srgb, var(--bg-panel) 86%, transparent);
+    background-color: color-mix(in srgb, var(--bg-panel) 86%, transparent);
     backdrop-filter: blur(14px);
-    box-shadow: var(--shadow-panel, 0 18px 48px rgba(0, 0, 0, 0.26));
+    box-shadow: var(--elevation-popover);
 }
 
 .nb-dialog-window-enter-active,

@@ -19,6 +19,7 @@ import {moveHighlight} from "./form/option-highlight";
 import FormCheckbox from "./form/FormCheckbox.vue";
 import FormField from "./form/FormField.vue";
 import FormInput from "./form/FormInput.vue";
+import FormNumberInput from "./form/FormNumberInput.vue";
 import FormSelect from "./form/FormSelect.vue";
 import TagInput from "./form/TagInput.vue";
 import Panel from "./layout/Panel.vue";
@@ -65,6 +66,20 @@ describe("nb-ui components", () => {
         expect(input.attributes("name")).toBe("username");
         expect(input.attributes("required")).toBeDefined();
         expect(input.attributes("maxlength")).toBe("32");
+    });
+    it("uses the theme-controlled md height and padding classes for single-line controls", () => {
+        const wrappers = [
+            mount(FormInput, {props: {modelValue: "abc"}}),
+            mount(FormNumberInput, {props: {modelValue: 3}}),
+            mount(FormSelect, {props: {modelValue: "md", options: [{label: "Markdown", value: "md"}]}}),
+        ];
+
+        for (const wrapper of wrappers) {
+            const control = wrapper.get("input, [role='combobox']");
+            expect(control.classes()).toContain("nb-ui-control-h-md");
+            expect(control.classes()).toContain("nb-ui-control-px");
+            wrapper.unmount();
+        }
     });
 
     it("renders required mark and error in form field", () => {
@@ -280,8 +295,10 @@ describe("nb-ui components", () => {
             );
 
             expect(labels).toEqual(["Markdown（.md）", "纯文本（.txt）", "PDF（暂不可用）"]);
+            expect(document.querySelector(".nb-ui-menu-surface")).not.toBeNull();
+            expect(document.querySelector(".nb-ui-menu-surface")?.classList).toContain("nb-ui-popover-surface");
             wrapper.unmount();
-        });
+            });
 
         it("takes every item's corner radius from the popover registry, not from an atom class", async () => {
             /*

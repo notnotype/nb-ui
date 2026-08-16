@@ -73,6 +73,7 @@
     --radius-control: 10px;
     --radius-control-lg: var(--radius-pill);
     --radius-panel: 20px;
+    --radius-menu: 12px;
     --radius-pill: 999px;
     /*
      * 对话框比菜单大一个数量级，圆角单列一档。26px 是 Apple 官方 macOS 27 UI Kit 里
@@ -189,8 +190,9 @@
     /* 库的浮层基座（.nb-ui-popover-surface）从这里取磨砂。
        小浮层明确消费 8px 纯 blur，不接完整 SVG 折射：`feDisplacementMap` 会移动边缘的
        backdrop sample，造成用户所说的背景纹理错位。大容器仍可消费 `--glass-lens-strong`。
-       镜面那个角色（--overlay-sheen）刻意不接：小浮层的面上不画渐变，理由见上面删 --glass-sheen 那段。 */
+       镜面角色（--overlay-sheen）显式保持 none：小浮层的面上不画渐变。 */
     --overlay-blur: blur(8px) saturate(190%) brightness(1.14);
+    --overlay-sheen: none;
     /*
      * 浮层里「当前项」的填充。库的默认值是配色表里那个**不透明**的 --bg-hover，
      * 压在玻璃上就是在材料上挖一块实心补丁：整块面都透着背后，唯独选中那一行是死的。

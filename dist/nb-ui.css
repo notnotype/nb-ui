@@ -192,6 +192,9 @@
 .h-1\.5 {
   height: calc(var(--spacing) * 1.5);
 }
+.h-2\.5 {
+  height: calc(var(--spacing) * 2.5);
+}
 .h-3 {
   height: calc(var(--spacing) * 3);
 }
@@ -251,6 +254,9 @@
 }
 .w-1\.5 {
   width: calc(var(--spacing) * 1.5);
+}
+.w-2\.5 {
+  width: calc(var(--spacing) * 2.5);
 }
 .w-3 {
   width: calc(var(--spacing) * 3);
@@ -443,6 +449,9 @@
 .rounded {
   border-radius: 0.25rem;
 }
+.rounded-\[4px\] {
+  border-radius: 4px;
+}
 .rounded-\[max\(2px\,calc\(var\(--radius-control\)_-_var\(--border-w\)_-_2px\)\)\] {
   border-radius: max(2px, calc(var(--radius-control) - var(--border-w) - 2px));
 }
@@ -499,6 +508,9 @@
 }
 .border-\[var\(--control-outline\)\] {
   border-color: var(--control-outline);
+}
+.border-\[var\(--divider\)\] {
+  border-color: var(--divider);
 }
 .border-\[var\(--panel-outline\)\] {
   border-color: var(--panel-outline);
@@ -1015,6 +1027,7 @@
   --space-8: 32px;
   --radius-control: 6px;
   --radius-panel: 10px;
+  --radius-menu: var(--radius-panel);
   --radius-pill: 999px;
   --elevation-flat: none;
   --elevation-popover: var(--shadow-panel, 0 4px 12px var(--shadow-color, #000));
@@ -1077,6 +1090,18 @@
   outline: 2px solid var(--accent-main);
   outline-offset: 2px;
 }
+.nb-ui-control-h-sm {
+  height: var(--control-h-sm);
+}
+.nb-ui-control-h-md {
+  height: var(--control-h-md);
+}
+.nb-ui-control-h-lg {
+  height: var(--control-h-lg);
+}
+.nb-ui-control-px {
+  padding-inline: var(--control-px);
+}
 .nb-ui-control {
   border-color: var(--control-outline, var(--border-color));
 }
@@ -1095,14 +1120,20 @@
 }
 .nb-ui-popover-surface {
   border: var(--border-w) solid var(--panel-outline);
-  border-radius: var(--radius-panel);
+  border-radius: var(--nb-popover-radius, var(--radius-panel));
   background-color: var(--overlay-surface);
-  background-image: var(--overlay-sheen);
+  background-image: none;
   box-shadow: var(--elevation-popover);
   backdrop-filter: var(--overlay-blur);
   -webkit-backdrop-filter: var(--overlay-blur);
   --nb-popover-pad: var(--space-3);
-  --nb-popover-inner-radius: max(2px, calc(var(--radius-panel) - var(--border-w) - var(--nb-popover-pad)));
+  --nb-popover-inner-radius: max(2px, calc(var(--nb-popover-radius, var(--radius-panel)) - var(--border-w) - var(--nb-popover-pad)));
+}
+.nb-ui-menu-surface {
+  --nb-popover-radius: var(--radius-menu, var(--radius-panel));
+}
+.nb-ui-surface-rim {
+  background-image: var(--overlay-sheen);
 }
 .nb-ui-popover-item {
   border-radius: var(--nb-popover-inner-radius, 6px);
