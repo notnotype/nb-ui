@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {ref} from "vue";
-import {Button, Dialog, FormField, FormInput, IconButton, Panel, SegmentedControl, SwitchField} from "../../../src/components";
+import {Button, Dialog, FormGroup, FormInput, FormRow, IconButton, Panel, SearchInput, SegmentedControl, SwitchField} from "../../../src/components";
 
 const dialogOpen = ref(false);
 const enabled = ref(true);
 const mode = ref("manual");
 const name = ref("manual import");
+const query = ref("");
 </script>
 
 <template>
@@ -13,10 +14,17 @@ const name = ref("manual import");
         <Panel class="mx-auto max-w-xl space-y-4">
             <h1 class="text-xl font-semibold">Manual component imports</h1>
             <SegmentedControl v-model="mode" :options="[{label: '手动导入', value: 'manual'}, {label: '自动注册', value: 'auto'}]" />
-            <SwitchField v-model="enabled" label="手动导入开关" />
-            <FormField label="名称">
-                <FormInput v-model="name" />
-            </FormField>
+            <FormGroup legend="导入设置" description="这些控件来自 components barrel 的手动导入。">
+                <FormRow label="名称" description="显示在组件画廊中的名称。" for="manual-name">
+                    <FormInput id="manual-name" v-model="name" />
+                </FormRow>
+                <FormRow label="筛选" description="搜索可用的组件。" for="manual-search">
+                    <SearchInput id="manual-search" v-model="query" placeholder="搜索组件" />
+                </FormRow>
+                <FormRow label="状态" description="保留当前手动导入状态。">
+                    <SwitchField v-model="enabled" label="已启用" />
+                </FormRow>
+            </FormGroup>
             <IconButton title="打开 Dialog" variant="accent" @click="dialogOpen = true">
                 <span class="i-lucide-panel-top-open h-4 w-4"></span>
             </IconButton>

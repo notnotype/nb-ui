@@ -18,9 +18,12 @@ import Combobox from "./form/Combobox.vue";
 import {moveHighlight} from "./form/option-highlight";
 import FormCheckbox from "./form/FormCheckbox.vue";
 import FormField from "./form/FormField.vue";
+import FormGroup from "./form/FormGroup.vue";
 import FormInput from "./form/FormInput.vue";
 import FormNumberInput from "./form/FormNumberInput.vue";
+import FormRow from "./form/FormRow.vue";
 import FormSelect from "./form/FormSelect.vue";
+import SearchInput from "./form/SearchInput.vue";
 import TagInput from "./form/TagInput.vue";
 import Panel from "./layout/Panel.vue";
 import {useNotification} from "../composables/useNotification";
@@ -136,6 +139,39 @@ describe("nb-ui components", () => {
         expect(input.attributes("id")).toBeTruthy();
         expect(input.attributes("required")).toBeDefined();
         expect(input.attributes("aria-describedby")).toBe(description.attributes("id"));
+    });
+
+    it("keeps form group and row semantics explicit", () => {
+        const wrapper = mount(FormGroup, {
+            props: {legend: "账户", description: "同步设置"},
+            slots: {
+                default: () => h(FormRow, {label: "名称", description: "显示名称", for: "account-name"}, {
+                    default: () => h("input", {id: "account-name"}),
+                }),
+            },
+        });
+
+        expect(wrapper.element.tagName).toBe("FIELDSET");
+        expect(wrapper.get("legend").text()).toBe("账户");
+        expect(wrapper.get("label").attributes("for")).toBe("account-name");
+        expect(wrapper.get(".nb-ui-form-row__description").text()).toBe("显示名称");
+        wrapper.unmount();
+    });
+
+    it("uses native search semantics and restores focus after clearing", async () => {
+        const wrapper = mount(SearchInput, {props: {modelValue: "组件", id: "component-search", name: "query"}, attachTo: document.body});
+        const input = wrapper.get("input[type='search']");
+
+        expect(input.attributes("id")).toBe("component-search");
+        expect(input.attributes("name")).toBe("query");
+        expect(wrapper.find("button[aria-label='清除搜索']").exists()).toBe(true);
+
+        await wrapper.get("button[aria-label='清除搜索']").trigger("click");
+        await nextTick();
+        expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([""]);
+        expect(wrapper.emitted("clear")).toHaveLength(1);
+        expect(document.activeElement).toBe(input.element);
+        wrapper.unmount();
     });
 
     it("renders themed icon button danger state", () => {
