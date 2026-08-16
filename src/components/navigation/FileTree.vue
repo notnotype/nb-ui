@@ -249,7 +249,7 @@ watch([visibleNodes, () => props.selectedId], () => {
             :tabindex="focusedId === entry.node.id ? 0 : -1"
             :disabled="entry.node.disabled"
             :draggable="props.draggable && !entry.node.disabled"
-            class="nb-ui-focus-ring relative flex h-8 w-full min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border-y border-transparent pr-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+            class="nb-ui-focus-ring nb-ui-control-h-md relative flex w-full min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border-y border-transparent pr-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45"
             :class="props.selectedId === entry.node.id ? 'bg-[var(--accent-bg)] text-[var(--accent-text)]' : 'hover:bg-[var(--bg-hover)]'"
             :style="{paddingLeft: `${8 + entry.depth * props.indent}px`}"
             @focus="focusedId = entry.node.id"

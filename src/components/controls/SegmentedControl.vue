@@ -78,7 +78,7 @@ function selectOption(option: SegmentedControlOption): void {
             :key="optionKey(option)"
             type="button"
             class="nb-ui-focus-ring inline-flex min-w-0 items-center justify-center gap-1 rounded-[max(2px,calc(var(--radius-control)_-_var(--border-w)_-_2px))] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45"
-            :class="[props.size === 'xs' ? 'h-6 px-2 text-[11px]' : 'h-7 px-3 text-xs', buttonClass(option)]"
+            :class="[props.size === 'xs' ? 'nb-ui-control-h-sm px-2 text-[11px]' : 'nb-ui-control-h-md px-3 text-xs', buttonClass(option)]"
             :aria-pressed="isSelected(option)"
             :data-testid="option.testId"
             :disabled="option.disabled"

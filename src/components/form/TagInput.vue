@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<{
     disabled?: boolean;
     /** accent 用主题强调色渲染标签，default 用面板底色 */
     tone?: TagInputTone;
-    /** default 对齐 nb-ui 表单控件（min-h-9 / text-sm），sm 为紧凑变体 */
+    /** default 对齐 nb-ui 表单控件（min-height = --control-h-md / text-sm），sm 为紧凑变体 */
     size?: TagInputSize;
 }>(), {
     id: "",
@@ -58,7 +58,7 @@ function handleKeydown(event: KeyboardEvent): void {
     }
 }
 
-const containerSizeClass = computed(() => (props.size === "sm" ? "min-h-7 gap-1 px-1.5 py-1" : "min-h-9 gap-1.5 px-2 py-1.5"));
+const containerSizeClass = computed(() => (props.size === "sm" ? "nb-ui-control-min-h-sm gap-1 px-1.5 py-1" : "nb-ui-control-min-h-md gap-1.5 px-2 py-1.5"));
 const tagSizeClass = computed(() => (props.size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1 text-xs"));
 const tagToneClass = computed(() => (props.tone === "accent"
     ? "bg-[var(--accent-bg)] text-[var(--accent-text)]"

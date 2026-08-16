@@ -36,6 +36,50 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-danger) 18%, transparent);
 }
 
+/* 控件尺寸基座：Tailwind 不扫描 Vue 动态 class 字符串，token 尺寸必须在 CSS 登记处提供。 */
+.nb-ui-control-h-sm {
+    height: var(--control-h-sm);
+}
+
+.nb-ui-control-h-md {
+    height: var(--control-h-md);
+}
+
+.nb-ui-control-h-lg {
+    height: var(--control-h-lg);
+}
+
+.nb-ui-control-min-h-sm {
+    min-height: var(--control-h-sm);
+}
+
+.nb-ui-control-min-h-md {
+    min-height: var(--control-h-md);
+}
+
+.nb-ui-control-min-w-md {
+    min-width: var(--control-h-md);
+}
+
+.nb-ui-control-w-sm,
+.nb-ui-control-square-sm {
+    width: var(--control-h-sm);
+}
+
+.nb-ui-control-w-md,
+.nb-ui-control-square-md {
+    width: var(--control-h-md);
+}
+
+.nb-ui-control-square-sm,
+.nb-ui-control-square-md {
+    height: var(--control-h-sm);
+}
+
+.nb-ui-control-square-md {
+    height: var(--control-h-md);
+}
+
 /*
  * 浮层面板外观基座（与 theme/z-index.ts 的 NB_Z_INDEX 对称的登记处）。
  * Dropdown / Combobox / ContextMenu / Tooltip / Dialog / TimePicker 的浮层面板统一从这里取

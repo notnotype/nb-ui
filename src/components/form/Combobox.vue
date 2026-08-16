@@ -164,8 +164,8 @@ function handleKeydown(event: KeyboardEvent): void {
     }
 }
 
-// 尺寸：default 对齐 nb-ui 表单控件（h-9 / text-sm），sm 为紧凑变体
-const controlSizeClass = computed(() => (props.size === "sm" ? "h-7 rounded-[var(--radius-control)]" : "h-9 rounded-[var(--radius-control)]"));
+// 尺寸：default 对齐 nb-ui 表单控件，sm 为紧凑变体；菜单项保持独立的菜单节奏。
+const controlSizeClass = computed(() => (props.size === "sm" ? "nb-ui-control-h-sm rounded-[var(--radius-control)]" : "nb-ui-control-h-md rounded-[var(--radius-control)]"));
 const inputSizeClass = computed(() => (props.size === "sm" ? "px-2 text-xs rounded-l-[var(--radius-control)]" : "px-3 text-sm rounded-l-[var(--radius-control)]"));
 const optionSizeClass = computed(() => (props.size === "sm" ? "px-2 py-1.5 text-xs" : "px-2.5 py-2 text-sm"));
 </script>

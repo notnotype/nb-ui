@@ -1,6 +1,6 @@
 import {mount} from "@vue/test-utils";
 import {describe, expect, it, vi} from "vitest";
-import {nextTick} from "vue";
+import {h, nextTick} from "vue";
 import Button from "./controls/Button.vue";
 import IconButton from "./controls/IconButton.vue";
 import Pagination from "./controls/Pagination.vue";
@@ -19,6 +19,7 @@ import {moveHighlight} from "./form/option-highlight";
 import FormCheckbox from "./form/FormCheckbox.vue";
 import FormField from "./form/FormField.vue";
 import FormInput from "./form/FormInput.vue";
+import FormNumberInput from "./form/FormNumberInput.vue";
 import FormSelect from "./form/FormSelect.vue";
 import TagInput from "./form/TagInput.vue";
 import Panel from "./layout/Panel.vue";
@@ -65,6 +66,47 @@ describe("nb-ui components", () => {
         expect(input.attributes("name")).toBe("username");
         expect(input.attributes("required")).toBeDefined();
         expect(input.attributes("maxlength")).toBe("32");
+    });
+
+    it("uses Reka NumberField semantics while preserving the form contract", async () => {
+        const wrapper = mount(FormNumberInput, {
+            props: {
+                modelValue: 1,
+                id: "count",
+                name: "count",
+                min: 0,
+                max: 2,
+                step: 1,
+            },
+        });
+        const input = wrapper.get("[role='spinbutton']");
+
+        expect(input.attributes("id")).toBe("count");
+        expect(input.attributes("type")).toBe("text");
+        expect(wrapper.find("input[type='number']").exists()).toBe(false);
+        expect(wrapper.find("input[name='count']").exists()).toBe(true);
+        expect(input.attributes("aria-valuemin")).toBe("0");
+        expect(input.attributes("aria-valuemax")).toBe("2");
+
+        await input.trigger("keydown", {key: "ArrowUp"});
+        expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([2]);
+
+        await wrapper.setProps({modelValue: 2});
+        await nextTick();
+        expect(wrapper.get("button[aria-label='Increase']").attributes("disabled")).toBeDefined();
+
+        await input.setValue("");
+        await input.trigger("blur");
+        expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([null]);
+
+        const fieldWrapper = mount(FormField, {
+            props: {description: "只能输入整数"},
+            slots: {default: () => h(FormNumberInput, {modelValue: 1})},
+        });
+        expect(fieldWrapper.get("[role='spinbutton']").attributes("aria-describedby")).toContain("-description");
+
+        fieldWrapper.unmount();
+        wrapper.unmount();
     });
 
     it("renders required mark and error in form field", () => {
