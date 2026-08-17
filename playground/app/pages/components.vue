@@ -14,14 +14,8 @@ const windowOpen = ref(false);
 const mode = ref("source");
 const enabled = ref(true);
 const name = ref("nb-ui");
-const count = ref("3");
+const count = ref<number | null>(3);
 const framework = ref<string | null>(null);
-const format = ref("");
-const formatOptions = [
-    {label: "Markdown（.md）", value: "md", description: "适合长文写作", iconClass: "i-lucide-file-text"},
-    {label: "纯文本（.txt）", value: "txt", description: "不带格式的文本"},
-    {label: "PDF（暂不可用）", value: "pdf", description: "导出器尚未安装", disabled: true},
-];
 const tags = ref<string[]>(["vue", "nuxt"]);
 const activeTab = ref("controls");
 const page = ref(3);
@@ -138,24 +132,19 @@ const statusTone: Record<string, BadgeTone> = {synced: "success", draft: "warnin
 
                 <Panel class="space-y-4" padding="sm">
                     <h2 class="text-base font-medium">Form / Dialog</h2>
-                    <FormField label="名称（前缀插槽）">
-                        <FormInput v-model="name">
-                            <template #prefix><span class="text-[var(--text-muted)]">@</span></template>
-                        </FormInput>
+                    <FormField label="名称">
+                        <FormInput v-model="name" />
                     </FormField>
                     <FormField label="框架（Combobox，↑↓/Enter/Esc）">
                         <Combobox v-model="framework" :options="['Vue', 'React', 'Svelte', 'Solid', 'Nuxt']" placeholder="搜索…" />
                     </FormField>
-                    <FormField label="格式（富选项 / ↑↓）">
-                        <FormSelect v-model="format" :options="formatOptions" placeholder="选择格式" dropdown-direction="down" />
-                    </FormField>
                     <FormField label="标签（TagInput，Enter/逗号添加）">
                         <TagInput v-model="tags" placeholder="输入后回车" />
                     </FormField>
-                    <FormField label="数量（字符串中间态 / Enter 提交）">
-                        <FormNumberInput v-model="count" min="0" max="20" step="0.5" @submit="notification.info('数字输入已提交')" />
+                    <FormField label="数量">
+                        <FormNumberInput v-model="count" :min="0" />
                     </FormField>
-                    <FormCheckbox v-model="enabled" />
+                    <FormCheckbox v-model="enabled" label="保留启用状态" />
                     <div class="flex gap-2">
                         <Button @click="dialogOpen = true">打开 Dialog</Button>
                         <Button variant="secondary" @click="windowOpen = true">打开浮动窗口</Button>

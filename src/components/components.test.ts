@@ -70,12 +70,12 @@ describe("nb-ui components", () => {
     it("uses the theme-controlled md height and padding classes for single-line controls", () => {
         const wrappers = [
             mount(FormInput, {props: {modelValue: "abc"}}),
-            mount(FormNumberInput, {props: {modelValue: "3"}}),
+            mount(FormNumberInput, {props: {modelValue: 3}}),
             mount(FormSelect, {props: {modelValue: "md", options: [{label: "Markdown", value: "md"}]}}),
         ];
 
         for (const wrapper of wrappers) {
-            const control = wrapper.get(".nb-ui-control");
+            const control = wrapper.get("input, [role='combobox']");
             expect(control.classes()).toContain("nb-ui-control-h-md");
             expect(control.classes()).toContain("nb-ui-control-px");
             wrapper.unmount();
