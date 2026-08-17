@@ -51,7 +51,9 @@ export {
     timeOptions,
 } from "./form/time-picker-contract";
 export type {ContextMenuItem} from "./feedback/context-menu.types";
-export type {FormSelectOption} from "./form/FormSelect.vue";
+export type {FormInputType} from "./form/FormInput.vue";
+export type {FormSelectDirection, FormSelectOption, FormSelectSize} from "./form/FormSelect.vue";
+export type {NumberInputSize} from "./form/FormNumberInput.vue";
 export type {ComboboxSize} from "./form/Combobox.vue";
 export type {TagInputSize, TagInputTone} from "./form/TagInput.vue";
 export type {NotificationTone} from "./feedback/Notification.vue";

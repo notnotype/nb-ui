@@ -15,6 +15,10 @@ coverage
 # playwright-cli 的会话产物（快照 yml、console 日志），跑一次样式验收就会生成
 .playwright-cli
 
+# Playwright e2e 产物
+playwright-report
+test-results
+
 # Playground generated
 playground/node_modules/.cache
 playground/.output

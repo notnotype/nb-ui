@@ -24,14 +24,23 @@ import {useFormFieldContext} from "./form-field-context";
  * 换成 Reka 的 Select 原语后，弹出层是页面内的 DOM，因此能吃到 `.nb-ui-popover-surface`
  * 那一套（圆角、描边、面色、阴影、磨砂全走主题变量），键盘与 ARIA 由原语负责。
  *
- * **契约一字未改**：props、emits 和 FormField 集成与原生实现完全一致，换的只是实现。
- * 表单提交也没丢——SelectRoot 在「trigger 处于 <form> 内且给了 name」时会渲染一个
- * 视觉隐藏的原生 select（BubbleSelect）来承载提交值。
+ * FormField 集成与表单提交和原生实现一致：SelectRoot 在「trigger 处于 <form> 内且给了 name」
+ * 时会渲染一个视觉隐藏的原生 select（BubbleSelect）来承载提交值。
+ * 契约在原生实现之上扩展过一轮：placeholder、sm 尺寸、固定展开方向、富选项、隐藏勾选与 focus 事件。
  */
+
+export type FormSelectSize = "default" | "sm";
+export type FormSelectDirection = "auto" | "up" | "down";
 
 export type FormSelectOption = {
     label: string;
     value: string;
+    /** 次行说明文字，富选项场景使用 */
+    description?: string;
+    /** i-lucide-* 图标类，与 indicatorClass 互斥（indicator 优先） */
+    iconClass?: string;
+    /** 状态色圆点类（如 bg-emerald-500），与 iconClass 互斥（indicator 优先） */
+    indicatorClass?: string;
     disabled?: boolean;
 };
 
@@ -40,17 +49,26 @@ const props = withDefaults(defineProps<{
     options: FormSelectOption[];
     id?: string;
     name?: string;
+    placeholder?: string;
+    size?: FormSelectSize;
+    dropdownDirection?: FormSelectDirection;
     disabled?: boolean;
     required?: boolean;
+    hideCheckmark?: boolean;
 }>(), {
     id: "",
     name: "",
+    placeholder: "",
+    size: "default",
+    dropdownDirection: "auto",
     disabled: false,
     required: false,
+    hideCheckmark: false,
 });
 
 const emit = defineEmits<{
     (e: "update:modelValue", value: string): void;
+    (e: "focus", event: FocusEvent): void;
 }>();
 
 const field = useFormFieldContext();
@@ -58,6 +76,15 @@ const field = useFormFieldContext();
 const controlId = computed(() => props.id || field?.inputId.value || undefined);
 const isRequired = computed(() => props.required || field?.required.value === true);
 const isInvalid = computed(() => field?.invalid.value === true);
+const controlSizeClass = computed(() => props.size === "sm" ? "nb-ui-control-h-sm px-[calc(var(--control-px)*0.75)] text-[var(--text-xs)]" : "nb-ui-control-h-md nb-ui-control-px text-[var(--text-sm)]");
+const optionSizeClass = computed(() => props.size === "sm" ? "min-h-[calc(var(--control-h-sm)-var(--space-1))] px-[calc(var(--control-px)*0.75)] py-[var(--space-1)] text-[var(--text-xs)]" : "min-h-[var(--control-h-sm)] px-[var(--space-4)] py-[var(--space-1)] text-[var(--text-sm)]");
+const popperSide = computed(() => {
+    if (props.dropdownDirection === "up") return "top" as const;
+    if (props.dropdownDirection === "down") return "bottom" as const;
+    return undefined;
+});
+// auto 档允许 popper 翻转避让视口边缘；固定方向档尊重调用方选择，不翻转
+const allowSideFlip = computed(() => props.dropdownDirection === "auto");
 
 /*
  * 当前值的显示文字自己算，不用 SelectValue 的默认文本。
@@ -68,9 +95,8 @@ const isInvalid = computed(() => field?.invalid.value === true);
  *
  * 这个组件本来就持有 options，标签不需要靠原语去发现。
  */
-const selectedLabel = computed(
-    () => props.options.find((option) => option.value === props.modelValue)?.label ?? "",
-);
+const selectedOption = computed(() => props.options.find((option) => option.value === props.modelValue));
+const selectedLabel = computed(() => selectedOption.value?.label ?? "");
 
 /*
  * Reka 的 v-model 允许 undefined（未选中），本组件的契约是 string。
@@ -93,13 +119,18 @@ function handleUpdate(value: unknown): void {
             :id="controlId"
             :aria-describedby="field?.ariaDescribedby.value"
             :aria-invalid="isInvalid || undefined"
-            class="nb-ui-control nb-ui-control-h-md nb-ui-control-px flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--control-surface)] text-sm text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-            :class="isInvalid ? 'nb-ui-control-invalid' : ''"
+            class="nb-ui-control flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--control-surface)] text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            :class="[controlSizeClass, isInvalid ? 'nb-ui-control-invalid' : '']"
+            @focus="emit('focus', $event)"
         >
-            <SelectValue class="min-w-0 truncate">{{ selectedLabel }}</SelectValue>
+            <span class="flex min-w-0 items-center gap-1.5 pr-2">
+                <span v-if="selectedOption?.indicatorClass" class="h-1.5 w-1.5 shrink-0 rounded-full shadow-sm" :class="selectedOption.indicatorClass" aria-hidden="true"></span>
+                <span v-else-if="selectedOption?.iconClass" class="h-3 w-3 shrink-0 text-[var(--text-muted)]" :class="selectedOption.iconClass" aria-hidden="true"></span>
+                <SelectValue class="min-w-0 truncate" :placeholder="props.placeholder">{{ selectedLabel || props.placeholder }}</SelectValue>
+            </span>
             <!-- 箭头跟着开合转，这是原生 select 没有的反馈；aria-hidden 因为它不承载信息 -->
             <span
-                class="i-lucide-chevron-down h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 data-[state=open]:rotate-180"
+                class="i-lucide-chevron-down h-[1.15em] w-[1.15em] shrink-0 text-[var(--text-muted)] transition-transform [transition-duration:var(--motion-fast)] data-[state=open]:rotate-180"
                 aria-hidden="true"
             ></span>
         </SelectTrigger>
@@ -124,11 +155,14 @@ function handleUpdate(value: unknown): void {
             -->
             <SelectContent
                 position="popper"
+                :side="popperSide"
+                :side-flip="allowSideFlip"
+                :avoid-collisions="allowSideFlip"
                 :side-offset="4"
                 :body-lock="false"
                 :disable-outside-pointer-events="false"
                 :style="{zIndex: NB_Z_INDEX.popover, minWidth: 'var(--reka-select-trigger-width)'}"
-                class="nb-ui-popover-surface nb-ui-menu-surface max-h-56 overflow-hidden p-1.5"
+                class="nb-ui-popover-surface nb-ui-menu-surface max-h-[calc(var(--control-h-sm)*8)] overflow-hidden p-[var(--space-2)]"
             >
                 <!--
                     滚动交给内部这一层，不加在浮层本体上：否则滚动条画进 --radius-panel 的圆角里，
@@ -142,7 +176,7 @@ function handleUpdate(value: unknown): void {
                     别去跟原语抢滚动条。
                 -->
                 <SelectViewport
-                    class="nb-ui-popover-scroll max-h-56"
+                    class="nb-ui-popover-scroll max-h-[calc(var(--control-h-sm)*8)]"
                     :style="{borderRadius: 'var(--nb-popover-inner-radius)'}"
                 >
                     <SelectItem
@@ -150,17 +184,23 @@ function handleUpdate(value: unknown): void {
                         :key="option.value"
                         :value="option.value"
                         :disabled="option.disabled"
-                        class="nb-ui-popover-item mb-1 flex h-8 cursor-pointer select-none items-center gap-2 px-2.5 text-sm text-[var(--text-secondary)] outline-none transition-colors last:mb-0 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[var(--overlay-item-active)] data-[highlighted]:text-[var(--text-main)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--text-main)]"
+                        class="nb-ui-popover-item mb-1 flex cursor-pointer select-none items-center gap-2 outline-none transition-colors last:mb-0 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[var(--overlay-item-active)] data-[highlighted]:text-[var(--text-main)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--text-main)]"
+                        :class="optionSizeClass"
                     >
-                        <!--
-                            SelectItemText 渲染的是它自己的 slot，**不会**从 value 推出文字。
-                            写成自闭合标签就等于把每一项都渲染成空白——弹出列表整片空、只剩勾选标记，
-                            而 trigger 上的当前值又是组件自己算的，所以关着的时候一切正常，
-                            点开才露馅。原生 <select> 的 <option> 有文字内容，换原语时这一处必须补上。
-                        -->
-                        <SelectItemText class="min-w-0 flex-1 truncate">{{ option.label }}</SelectItemText>
-                        <SelectItemIndicator class="shrink-0">
-                            <span class="i-lucide-check h-3.5 w-3.5 text-[var(--accent-main)]"></span>
+                        <span v-if="option.indicatorClass" class="h-1.5 w-1.5 shrink-0 rounded-full shadow-sm" :class="option.indicatorClass" aria-hidden="true"></span>
+                        <span v-else-if="option.iconClass" class="h-3 w-3 shrink-0 opacity-70" :class="option.iconClass" aria-hidden="true"></span>
+                        <span class="min-w-0 flex-1">
+                            <!--
+                                SelectItemText 渲染的是它自己的 slot，**不会**从 value 推出文字。
+                                写成自闭合标签就等于把每一项都渲染成空白——弹出列表整片空、只剩勾选标记，
+                                而 trigger 上的当前值又是组件自己算的，所以关着的时候一切正常，
+                                点开才露馅。原生 <select> 的 <option> 有文字内容，换原语时这一处必须补上。
+                            -->
+                            <SelectItemText class="block truncate">{{ option.label }}</SelectItemText>
+                            <span v-if="option.description" class="mt-[calc(var(--space-1)*0.5)] block truncate text-[var(--text-2xs)] font-normal text-[var(--text-muted)]">{{ option.description }}</span>
+                        </span>
+                        <SelectItemIndicator v-if="!props.hideCheckmark" class="shrink-0">
+                            <span class="i-lucide-check h-[1.15em] w-[1.15em] text-[var(--accent-main)]" aria-hidden="true"></span>
                         </SelectItemIndicator>
                     </SelectItem>
                 </SelectViewport>
