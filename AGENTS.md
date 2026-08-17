@@ -7,13 +7,13 @@
 - 修改组件、样式、主题、配色、token、playground 或导出前，必须读取 [`docs/ui-development-spec.md`](docs/ui-development-spec.md)。
 - 修改视觉规则时再读取 [`docs/design-language.md`](docs/design-language.md)；修改主题格式或主题包时再读取 [`docs/authoring-themes.md`](docs/authoring-themes.md)。
 - 阶段 2 以 NeuroBook 主仓 `app/components/common/` 的同名组件为功能基准；只读主仓，阶段 3 前不修改主仓业务代码。
-- 修改公开符号前查完本仓引用和 NeuroBook 主仓同名组件/调用方。迁移必须更新全部本仓调用方、测试、README 与 playground 登记。
+- 修改公开符号前查完本仓引用和 NeuroBook 主仓同名组件/调用方。迁移必须更新全部本仓调用方、测试和 README，并在真实 playground 验证。
 
 ## 实施
 
 - 公共交互优先由 Reka UI 原语承担；原生元素已经提供完整语义和键盘行为时保留原生实现。
 - 组件只消费已登记的语义 token 与 `src/styles.css` 公共基座。新增变量先判断归属，禁止为单个消费点增加公共 token。
-- playground 调试代码留在 `playground/`，不从包入口导出。组件实验必须在 `/lab` 登记；完整组合仍在 `/components` 验收。
+- playground 调试代码留在 `playground/`，不从包入口导出。完整组合仍在 `/components` 验收。
 - `dist/nb-ui.css` 是需提交的构建产物。组件类名、图标、token 或 `src/styles.css` 变化后运行 `bun run build:css`。
 
 ## 完成门禁

@@ -103,7 +103,6 @@ Shared style registries (register instead of copying values):
 
 公共组件、主题、token、样式与 playground 的当前工程规范见 [`docs/ui-development-spec.md`](docs/ui-development-spec.md)。
 
-组件调试工作台运行在 `/lab`：它与全量 `/components` 画廊、设计语言 `/workbench` 分工不同，支持组件场景、主题 × 配色、390/768px 预览、CSS 变量覆盖、计算样式、ARIA 检查、事件日志和变量快照导入导出。新增或修改公共组件时，先读规范并在 `playground/app/component-lab/registry.ts` 登记。
 
 ## Colourway
 
