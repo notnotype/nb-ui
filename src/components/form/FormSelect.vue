@@ -89,7 +89,7 @@ function handleUpdate(value: unknown): void {
             :id="controlId"
             :aria-describedby="field?.ariaDescribedby.value"
             :aria-invalid="isInvalid || undefined"
-            class="group nb-ui-control flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--control-surface)] text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            class="nb-ui-control flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-[var(--control-surface)] text-[var(--text-main)] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             :class="[controlSizeClass, isInvalid ? 'nb-ui-control-invalid' : '']"
             @focus="emit('focus', $event)"
         >
@@ -100,7 +100,7 @@ function handleUpdate(value: unknown): void {
             </span>
             <!-- 箭头跟着开合转，这是原生 select 没有的反馈；aria-hidden 因为它不承载信息 -->
             <span
-                class="i-lucide-chevron-down h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-data-[state=open]:rotate-180"
+                class="i-lucide-chevron-down h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 data-[state=open]:rotate-180"
                 aria-hidden="true"
             ></span>
         </SelectTrigger>

@@ -47,7 +47,7 @@ const hasPrefix = computed(() => Boolean(slots.prefix));
     <div
         v-if="hasPrefix"
         class="nb-ui-control nb-ui-control-h-md nb-ui-control-px flex w-full items-center gap-2 rounded-[var(--radius-control)] border bg-[var(--control-surface)] text-sm text-[var(--text-main)] transition-colors focus-within:outline-none"
-        :class="[field?.invalid.value ? 'nb-ui-control-invalid' : '', props.disabled || props.readonly ? 'cursor-default opacity-80' : '']"
+        :class="field?.invalid.value ? 'nb-ui-control-invalid' : ''"
     >
         <slot name="prefix"></slot>
         <input
@@ -95,7 +95,7 @@ const hasPrefix = computed(() => Boolean(slots.prefix));
         :aria-describedby="field?.ariaDescribedby.value"
         :aria-invalid="field?.invalid.value || undefined"
         class="nb-ui-control nb-ui-control-h-md nb-ui-control-px w-full rounded-[var(--radius-control)] border bg-[var(--control-surface)] text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
-        :class="[field?.invalid.value ? 'nb-ui-control-invalid' : '', props.disabled || props.readonly ? 'cursor-default opacity-80' : '']"
+        :class="field?.invalid.value ? 'nb-ui-control-invalid' : ''"
         @focus="emit('focus', $event)"
         @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     >

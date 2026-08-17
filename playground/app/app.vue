@@ -47,8 +47,7 @@ const navItems = [
                     :key="item.to"
                     :to="item.to"
                     class="rounded px-2 py-1"
-                    :active-class="item.to === '/' ? undefined : 'nb-lab-nav-active'"
-                    :exact-active-class="item.to === '/' ? 'nb-lab-nav-active' : undefined"
+                    active-class="nb-lab-nav-active"
                     style="color: var(--text-secondary)"
                 >
                     {{ item.label }}

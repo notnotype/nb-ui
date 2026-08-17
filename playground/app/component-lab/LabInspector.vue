@@ -97,8 +97,8 @@ function formatPayload(payload: unknown): string {
     }
 }
 
-watch(() => [props.targetSelector, props.sceneId, props.revision, props.mode], () => {
-    if (props.mode === "inspection") void nextTick(inspect);
+watch(() => [props.targetSelector, props.sceneId, props.revision], () => {
+    void nextTick(inspect);
 }, {immediate: true});
 
 onMounted(inspect);

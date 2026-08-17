@@ -27,7 +27,7 @@ const displayLabel = computed(() => props.label || (props.modelValue ? "true" : 
 </script>
 
 <template>
-    <component :is="field ? 'div' : 'label'" class="inline-flex items-center gap-2 text-sm text-[var(--text-main)]" :class="props.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'">
+    <label class="inline-flex items-center gap-2 text-sm text-[var(--text-main)]" :class="props.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'">
         <input
             type="checkbox"
             :id="props.id || field?.inputId.value || undefined"
@@ -45,5 +45,5 @@ const displayLabel = computed(() => props.label || (props.modelValue ? "true" : 
             <span class="i-lucide-check h-2.5 w-2.5" aria-hidden="true"></span>
         </span>
         <span>{{ displayLabel }}</span>
-    </component>
+    </label>
 </template>
